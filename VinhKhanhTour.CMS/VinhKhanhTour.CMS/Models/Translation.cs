@@ -16,7 +16,7 @@ namespace VinhKhanhTour.CMS.Models
 
         // Liên kết (Tham chiếu) tới bảng Pois gốc để lấy tên gốc hiển thị cho dễ nhìn
         [ForeignKey("PoiId")]
-        public virtual Poi Poi { get; set; }
+        public virtual Poi? Poi { get; set; }
 
         [Required(ErrorMessage = "Vui lòng nhập tên quán đã dịch")]
         public string Name { get; set; }

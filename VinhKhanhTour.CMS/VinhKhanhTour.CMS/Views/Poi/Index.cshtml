@@ -19,7 +19,7 @@
                     <tr>
                         <th class="border-0">ID</th>
                         <th class="border-0">Tên Quán</th>
-                        <th class="border-0">Hình Ảnh</th>
+                        <th class="border-0 text-center">Hình Ảnh</th>
                         <th class="border-0">Tọa Độ (Lat, Lng)</th>
                         <th class="border-0 text-end">Hành Động</th>
                     </tr>
@@ -47,28 +47,27 @@
                                     <span class="badge bg-secondary bg-opacity-10 text-secondary border border-secondary mt-1" style="font-size: 0.7rem;">Đã ẩn</span>
                                 }
                             </td>
-                            <td>
+                            <td class="text-center">
                                 @if (!string.IsNullOrEmpty(item.ImageUrl))
                                 {
-                                    <img src="~/images/@item.ImageUrl" class="rounded border" style="width: 60px; height: 60px; object-fit: cover;" alt="Image" />
+                                    <img src="@(item.ImageUrl.StartsWith("http") ? item.ImageUrl : "/" + item.ImageUrl.TrimStart('/'))"
+                                         class="rounded border shadow-sm"
+                                         style="width: 80px; height: 60px; object-fit: cover;"
+                                         alt="@item.Name" />
                                 }
                                 else
                                 {
-                                    <span class="badge bg-light text-muted border">No Image</span>
+                                    <span class="badge bg-light text-muted border">Không có ảnh</span>
                                 }
                             </td>
                             <td class="text-muted small">@item.Latitude <br /> @item.Longitude</td>
                             <td class="text-end">
-                               
-
                                 <a asp-action="Details" asp-route-id="@item.Id" class="btn btn-sm btn-light text-info shadow-sm me-1" title="Xem chi tiết">
                                     <i class="bi bi-eye"></i>
                                 </a>
-
                                 <a asp-action="Edit" asp-route-id="@item.Id" class="btn btn-sm btn-light text-warning shadow-sm me-1" title="Chỉnh sửa">
                                     <i class="bi bi-pencil-square"></i>
                                 </a>
-
                                 <a asp-action="Delete" asp-route-id="@item.Id" class="btn btn-sm btn-light text-danger shadow-sm" title="Xóa">
                                     <i class="bi bi-trash"></i>
                                 </a>
@@ -102,4 +101,3 @@
         </div>
     </div>
 </div>
-

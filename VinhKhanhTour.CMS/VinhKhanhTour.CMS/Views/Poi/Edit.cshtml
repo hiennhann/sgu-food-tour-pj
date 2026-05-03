@@ -27,21 +27,19 @@
                         <label asp-for="Name" class="form-label text-muted fw-bold small">Tên Quán</label>
                         <input asp-for="Name" class="form-control bg-light border-0" required />
                     </div>
+                    
                     <div class="mb-3">
                         <label asp-for="Address" class="form-label text-muted fw-bold small">Địa chỉ quán (Bắt buộc)</label>
-                        <input asp-for="Address" class="form-control bg-light border-0" placeholder="VD: 40 Vĩnh Khánh, Phường 8, Quận 4..." required />
+                        <input asp-for="Address" class="form-control bg-light border-0" required />
                     </div>
 
                     <div class="mb-3">
-                        <label asp-for="Category" class="form-label text-muted fw-bold small">Phân loại quán (Danh mục)</label>
+                        <label asp-for="Category" class="form-label text-muted fw-bold small">Phân loại quán</label>
                         <select asp-for="Category" class="form-select bg-light border-0">
                             <option value="Quán Ốc">Quán Ốc</option>
                             <option value="Hải Sản">Hải Sản</option>
                             <option value="Đồ Nướng">Đồ Nướng</option>
-                            <option value="Đồ Uống">Đồ Uống</option>
-                            <option value="Nhà Hàng">Nhà Hàng</option>
                             <option value="Ăn Vặt">Ăn Vặt</option>
-                            <option value="Khác">Khác</option>
                         </select>
                     </div>
                     
@@ -57,24 +55,30 @@
                     </div>
 
                     <div class="mb-3">
-                        <label class="form-label text-muted fw-bold small">Trạng thái hiển thị</label>
-                        <select asp-for="IsActive" class="form-select bg-light border-0">
-                            <option value="true">🟢 Đang hoạt động</option>
-                            <option value="false">🔴 Tạm ẩn</option>
-                        </select>
-                    </div>
-
-                    <div class="mb-3">
                         <label class="form-label text-muted fw-bold small">Thay đổi Ảnh Đại Diện</label>
-                        <input type="file" name="ImageFile" class="form-control bg-light border-0" accept="image/*" />
-                        @if (!string.IsNullOrEmpty(Model.ImageUrl))
-                        {
-                            <div class="mt-2 text-muted small">Ảnh hiện tại: @Model.ImageUrl</div>
-                        }
+                        <input type="file" name="ImageFile" id="imageInput" class="form-control bg-light border-0" accept="image/*" />
+                        
+                        <div class="mt-3 d-flex flex-wrap gap-3">
+                            @if (!string.IsNullOrEmpty(Model.ImageUrl))
+                            {
+                                <div class="p-2 border rounded bg-white shadow-sm text-center">
+                                    <p class="text-muted small mb-2 fw-bold">Ảnh hiện tại:</p>
+                                    <img src="@(Model.ImageUrl.StartsWith("http") ? Model.ImageUrl : "/" + Model.ImageUrl.TrimStart('/'))"
+                                         class="rounded"
+                                         style="height: 120px; width: 160px; object-fit: cover;"
+                                         alt="Current Image" />
+                                </div>
+                            }
+
+                            <div id="newImagePreviewContainer" class="p-2 border border-primary rounded bg-white shadow-sm text-center" style="display: none;">
+                                <p class="text-primary small mb-2 fw-bold">Ảnh mới:</p>
+                                <img id="newImagePreview" src="#" class="rounded" style="height: 120px; width: 160px; object-fit: cover;" alt="New Preview" />
+                            </div>
+                        </div>
                     </div>
 
                     <div class="mb-4">
-                        <label asp-for="DisplayTtsScript" class="form-label text-muted fw-bold small">Kịch bản Thuyết minh</label>
+                        <label asp-for="DisplayTtsScript" class="form-label text-muted fw-bold small">Giới thiệu: </label>
                         <textarea asp-for="DisplayTtsScript" class="form-control bg-light border-0" rows="4"></textarea>
                     </div>
 
@@ -95,46 +99,44 @@
 
 <script>
     document.addEventListener('DOMContentLoaded', function () {
+    // --- LOGIC BẢN ĐỒ ---
     var currentLat = parseFloat('@Model.Latitude'.replace(',', '.'));
     var currentLng = parseFloat('@Model.Longitude'.replace(',', '.'));
-
     var latElement = document.getElementById('latInput');
     var lngElement = document.getElementById('lngInput');
 
     var map = L.map('poiMap').setView([currentLat, currentLng], 18);
     L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png').addTo(map);
-
     var marker = L.marker([currentLat, currentLng], { draggable: true }).addTo(map);
 
     map.on('click', function (e) {
-    var lat = e.latlng.lat.toFixed(6);
-    var lng = e.latlng.lng.toFixed(6);
     marker.setLatLng(e.latlng);
-    updateInputs(lat, lng);
+    latElement.value = e.latlng.lat.toFixed(6);
+    lngElement.value = e.latlng.lng.toFixed(6);
     });
 
     marker.on('dragend', function (e) {
-    var position = marker.getLatLng();
-    updateInputs(position.lat.toFixed(6), position.lng.toFixed(6));
+    var pos = marker.getLatLng();
+    latElement.value = pos.lat.toFixed(6);
+    lngElement.value = pos.lng.toFixed(6);
     });
 
-    function updateInputs(lat, lng) {
-    latElement.value = lat;
-    lngElement.value = lng;
+    // --- LOGIC XEM TRƯỚC ẢNH MỚI (PHẦN NÍ CẦN) ---
+    document.getElementById('imageInput').addEventListener('change', function(event) {
+    var file = event.target.files[0];
+    if (file) {
+    var reader = new FileReader();
+    reader.onload = function(e) {
+    // Đổ dữ liệu ảnh vào thẻ img mới
+    document.getElementById('newImagePreview').src = e.target.result;
+    // Hiện cái khung chứa ảnh mới lên
+    document.getElementById('newImagePreviewContainer').style.display = 'inline-block';
     }
-
-    function updateMapFromInput() {
-    var newLat = parseFloat(latElement.value.replace(',', '.'));
-    var newLng = parseFloat(lngElement.value.replace(',', '.'));
-
-    if (!isNaN(newLat) && !isNaN(newLng)) {
-    var newLatLng = new L.LatLng(newLat, newLng);
-    marker.setLatLng(newLatLng);
-    map.panTo(newLatLng);
+    reader.readAsDataURL(file);
+    } else {
+    // Nếu xóa không chọn nữa thì ẩn đi
+    document.getElementById('newImagePreviewContainer').style.display = 'none';
     }
-    }
-
-    latElement.addEventListener('input', updateMapFromInput);
-    lngElement.addEventListener('input', updateMapFromInput);
+    });
     });
 </script>

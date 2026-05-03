@@ -49,6 +49,11 @@ namespace VinhKhanhTour.CMS.Controllers
                 _context.Translations.Add(translation);
                 await _context.SaveChangesAsync();
                 return RedirectToAction(nameof(Index));
+            }// Đoạn code tạm thời để debug
+            var errors = ModelState.Values.SelectMany(v => v.Errors);
+            foreach (var error in errors)
+            {
+                System.Diagnostics.Debug.WriteLine("LỖI NÈ NÍ ƠI: " + error.ErrorMessage);
             }
 
             // Nếu lỗi (thiếu dữ liệu), phải nạp lại danh sách POI để Dropdown không bị trống
