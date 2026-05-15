@@ -48,9 +48,7 @@ namespace VinhKhanhTour.Services
                         }
                     }
 
-                    // ==================================================
-                    // 2. XỬ LÝ DỊCH THUẬT ĐỘNG TỪ CMS
-                    // ==================================================
+                              // XỬ LÝ DỊCH THUẬT ĐỘNG TỪ CMS
                     // Lấy mã ngôn ngữ hiện tại mà user đang chọn trên App
                     string currentLang = LocalizationResourceManager.Instance.CurrentLanguageCode;
 
@@ -100,7 +98,7 @@ namespace VinhKhanhTour.Services
                             System.Diagnostics.Debug.WriteLine($"[LỖI API DỊCH]: {ex.Message}");
                         }
                     }
-                    // ==================================================
+                    
 
                     return response;
                 }
@@ -114,7 +112,6 @@ namespace VinhKhanhTour.Services
             }
         }
 
-        // THÊM HÀM NÀY VÀO TRONG CLASS ApiService
         public async Task LogAppAccessAsync(string deviceId, string deviceModel)
         {
             try

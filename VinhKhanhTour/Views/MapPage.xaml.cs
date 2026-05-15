@@ -386,6 +386,7 @@ namespace VinhKhanhTour.Views
                     if (distanceToPoi < nearestDistance) { nearestDistance = distanceToPoi; closestPoi = poi; }
 
                     double effectiveRadius = (_currentDwellingPoiId == poi.Id) ? (poi.Radius + 10) : poi.Radius;
+                    // độ ưu tiên
                     if (distanceToPoi <= effectiveRadius)
                     {
                         if (distanceToPoi < minDistance || (distanceToPoi == minDistance && (nearestTriggeredPoi == null || poi.Priority > nearestTriggeredPoi.Priority)))

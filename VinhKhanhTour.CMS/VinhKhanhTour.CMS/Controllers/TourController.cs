@@ -89,6 +89,7 @@ namespace VinhKhanhTour.CMS.Controllers
             if (id == null) return NotFound();
             var tour = await _context.Tours.FindAsync(id);
             if (tour == null) return NotFound();
+            ViewBag.PoiList = _context.Pois.OrderBy(p => p.Name).ToList();
             return View(tour);
         }
 
@@ -127,6 +128,7 @@ namespace VinhKhanhTour.CMS.Controllers
                 }
                 return RedirectToAction(nameof(Index));
             }
+            ViewBag.PoiList = _context.Pois.OrderBy(p => p.Name).ToList();
             return View(tour);
         }
 

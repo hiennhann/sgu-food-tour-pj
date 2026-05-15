@@ -21,8 +21,6 @@ namespace VinhKhanhTour.CMS.Controllers
             ViewBag.TotalAccess = await _context.UsageHistories
                 .Where(h => h.ActionType == "Mở App")
                 .CountAsync();
-
-            // Các chỉ số khác giữ nguyên
             ViewBag.TotalPois = await _context.Pois.CountAsync();
             ViewBag.TotalAudios = await _context.Audios.CountAsync();
             ViewBag.TotalTranslations = await _context.Translations.CountAsync();

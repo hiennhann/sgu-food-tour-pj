@@ -1,0 +1,11 @@
+sequenceDiagram
+    autonumber
+    participant Hub as MonitoringHub
+    participant App as App.SharedHub
+    participant Event as HeatmapDataReceived
+
+    Hub->>App: SignalR SendAsync("UpdateHeatmap", json)
+    App->>App: SharedHub.On<string>("UpdateHeatmap")
+    App->>App: MainThread.BeginInvokeOnMainThread()
+    App->>Event: Invoke(null, jsonStr)
+    Note over App,Event: Current code publishes the event, MapPage has no handler in the reviewed file

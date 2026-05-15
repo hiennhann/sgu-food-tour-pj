@@ -1,0 +1,1260 @@
+<!DOCTYPE html>
+<html lang="vi">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Báo cáo môn Ngôn ngữ lập trình C#</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: { sans: ['Outfit', 'sans-serif'] },
+                }
+            }
+        }
+    </script>
+    <script src="https://cdn.jsdelivr.net/npm/mermaid@10.6.1/dist/mermaid.min.js"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800&display=swap"
+        rel="stylesheet">
+    <style>
+        html {
+            scroll-behavior: smooth;
+        }
+
+        body {
+            font-family: 'Outfit', sans-serif;
+            background: #f4f4f6;
+            color: #1e293b;
+        }
+
+        .feature-block {
+            background: #ffffff;
+            border-radius: 16px;
+            padding: 32px;
+            box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.05);
+            margin-bottom: 4rem;
+            border: 1px solid #e2e8f0;
+            border-top: 6px solid #2563eb;
+        }
+
+        .diagram-wrapper {
+            background: #f8fafc;
+            border: 1px solid #e2e8f0;
+            border-radius: 12px;
+            padding: 20px;
+            margin-bottom: 24px;
+            overflow-x: auto;
+        }
+
+        .diagram-title {
+            font-size: 1.125rem;
+            font-weight: 700;
+            color: #334155;
+            margin-bottom: 12px;
+            display: flex;
+            align-items: center;
+        }
+
+        .diagram-title span {
+            background: #e2e8f0;
+            color: #475569;
+            padding: 2px 10px;
+            border-radius: 12px;
+            font-size: 0.75rem;
+            margin-left: 12px;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+        }
+
+        pre.mermaid {
+            width: 100%;
+            display: flex;
+            justify-content: center;
+        }
+
+        .toc-nav {
+            position: sticky;
+            top: 1rem;
+            z-index: 50;
+            background: rgba(255, 255, 255, 0.95);
+            backdrop-filter: blur(8px);
+            padding: 1rem;
+            border-radius: 12px;
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1);
+            border: 1px solid #e2e8f0;
+            margin-bottom: 3rem;
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+            justify-content: center;
+        }
+
+        .toc-nav a {
+            padding: 6px 12px;
+            background: #f1f5f9;
+            color: #475569;
+            border-radius: 8px;
+            font-size: 0.8rem;
+            font-weight: 600;
+            transition: all 0.2s;
+        }
+
+        .toc-nav a:hover {
+            background: #2563eb;
+            color: white;
+        }
+
+        @media print {
+            body { 
+                background: #fff !important; 
+                color: #000 !important; 
+            }
+            .feature-block { 
+                box-shadow: none !important; 
+                border: 1px solid #ddd !important; 
+                margin-bottom: 2rem !important; 
+                page-break-inside: avoid; 
+                border-top: 4px solid #333 !important; 
+                border-radius: 8px !important;
+            }
+            .toc-nav { 
+                display: none !important; 
+            }
+            .diagram-wrapper { 
+                page-break-inside: avoid; 
+                border: 1px solid #eee !important;
+                background: #fff !important;
+            }
+            /* Cover page styling */
+            header {
+                height: 90vh;
+                display: flex;
+                flex-direction: column;
+                justify-content: center;
+                align-items: center;
+                page-break-after: always;
+                border-bottom: none !important;
+            }
+            header h1 { 
+                font-size: 40pt !important; 
+                color: #000 !important; 
+                background: none !important;
+                -webkit-text-fill-color: #000 !important; 
+                text-shadow: none !important;
+            }
+            header .inline-flex {
+                box-shadow: none !important;
+                border: 1px solid #ccc !important;
+            }
+        }
+    </style>
+</head>
+
+<body class="antialiased">
+    <div class="container mx-auto p-4 md:p-8 max-w-7xl">
+        <header class="text-center mb-8 pt-8">
+            <h1 class="text-5xl md:text-6xl font-extrabold mb-6 tracking-tight drop-shadow-sm"
+                style="background: linear-gradient(to right, #0ea5e9, #6366f1); -webkit-background-clip: text; color: transparent;">
+                Báo cáo môn Ngôn ngữ lập trình C#</h1>
+            <!-- <p class="text-slate-500 mb-6">Tài liệu kiến trúc UML toàn diện: Mobile, Real-time & CMS Portal</p> -->
+            <div class="inline-flex gap-4 bg-white px-6 py-3 rounded-xl shadow-sm border border-slate-200">
+                <div class="text-left border-r pr-4"><span class="block text-xs text-slate-400 font-bold">Thực
+                        hiện</span><span class="font-bold text-slate-800">Nguyễn Văn Hiền Nhân</span></div>
+                <div class="text-left"><span class="block text-xs text-slate-400 font-bold">Thực hiện</span><span
+                        class="font-bold text-slate-800">Trương Tiến Ngọc Hồ</span></div>
+            </div>
+        </header>
+
+        <nav class="toc-nav">
+            <a href="#overview">Tổng Quan</a>
+            <a href="#usecase">Use Case</a>
+            <a href="#classdiagram">Class Diagram</a>
+            <a href="#feat1">1. Khởi động</a>
+            <a href="#feat2">2. Khám Phá</a>
+            <a href="#feat3">3. Chi Tiết</a>
+            <a href="#feat4">4. Radar</a>
+            <a href="#feat5">5. Heatmap</a>
+            <a href="#feat6">6. Theo dõi</a>
+            <a href="#feat7">7. POI Management</a>
+            <a href="#feat8">8. TRANSLATIONS</a>
+            <a href="#feat9">9. HISTORY</a>
+            <a href="#feat10">10. TOUR Management</a>
+            <a href="#feat11">11. DEVICE ACCESS</a>
+            <a href="#feat12">12. AUDIO</a>
+            <a href="#feat13">13. Đa ngôn ngữ</a>
+        </nav>
+
+        <!-- OVERVIEW -->
+        <div id="overview" class="feature-block border-t-purple-600">
+            <h2 class="text-3xl font-bold mb-4 text-gray-900">0. Tổng Quan Công Nghệ</h2>
+            <div class="grid md:grid-cols-2 gap-6 mt-6">
+                <div class="bg-blue-50 border border-blue-200 rounded-lg p-5">
+                    <h3 class="text-xl font-bold text-blue-800 mb-3">Ứng Dụng Di Động (Mobile Client)</h3>
+                    <ul class="list-disc pl-5 space-y-2 text-gray-800">
+                        <li><strong>Framework:</strong> .NET MAUI (C#)</li>
+                        <li><strong>Bản đồ & Tọa độ:</strong> Native OS Geolocation API.</li>
+                        <li><strong>Cơ sở dữ liệu:</strong> SQLite (Offline Database).</li>
+                        <li><strong>Âm thanh (Audio) & Text-to-Speech:</strong> Native OS Text-to-Speech (TTS) & MAUI Media.</li>
+                    </ul>
+                </div>
+                <div class="bg-teal-50 border border-teal-200 rounded-lg p-5">
+                    <h3 class="text-xl font-bold text-teal-800 mb-3">Hệ Thống Quản Trị (CMS Web)</h3>
+                    <ul class="list-disc pl-5 space-y-2 text-gray-800">
+                        <li><strong>Web Framework:</strong> ASP.NET Core MVC & Web API</li>
+                        <li><strong>Real-time:</strong> SignalR (WebSockets)</li>
+                        <li><strong>Cơ sở dữ liệu:</strong> PostgreSQL & Entity Framework Core</li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+
+        <!-- USE CASE -->
+        <div id="usecase" class="feature-block border-t-blue-600">
+            <h2 class="text-3xl font-bold mb-6 text-slate-800">I. Sơ Đồ Use Case Tổng Quan</h2>
+            <div class="diagram-wrapper">
+                <pre class="mermaid">
+%%{init: {'theme': 'neutral'}}%%
+flowchart LR
+    Tourist([Du Khách - Mobile])
+    Admin([Admin - CMS Web])
+    
+    subgraph MobileApp [Mobile App Du Khach]
+        direction TB
+        UC_Sync([Đồng bộ dữ liệu ngoại tuyến])
+        UC_Pay([Mở khóa ứng dụng Paywall])
+        UC_Lang([Đa ngôn ngữ])
+        
+        UC_Explore([Khám Phá Quán Ăn])
+        UC_Search([Tìm Kiếm Lọc Danh Sách])
+        UC_Detail([Xem Chi Tiết Quán])
+        UC_TTS([Nghe Audio TTS Thủ Công])
+        UC_Map([Mở Chỉ Đường Google Maps])
+        
+        UC_Radar([Bản Đồ Radar Định Vị])
+        UC_AutoAudio([Phát Audio Tự Động])
+        UC_Heatmap([Xem Bản Đồ Nhiệt Heatmap])
+    end
+    
+    subgraph CMSSystem [Hệ Thống CMS Admin]
+        direction TB
+        UC_ManagePOI([POI Management])
+        UC_ManageTrans([TRANSLATIONS])
+        UC_ManageTour([TOUR Management])
+        UC_ManageAccess([DEVICE ACCESS])
+        UC_ManageAudio([AUDIO])
+        
+        UC_MonitorSignalR([Theo dõi thiết bị đang hoạt động])
+        UC_History([HISTORY -Tra Cứu Lịch Sử Truy Cập])
+    end
+
+    %% Actor Connections
+    Tourist --- UC_Sync
+    Tourist --- UC_Pay
+    Tourist --- UC_Lang
+    Tourist --- UC_Explore
+    Tourist --- UC_Radar
+    Tourist --- UC_Heatmap
+    
+    Admin --- UC_ManagePOI
+    Admin --- UC_ManageTrans
+    Admin --- UC_ManageTour
+    Admin --- UC_ManageAccess
+    Admin --- UC_ManageAudio
+    Admin --- UC_History
+
+    %% Includes & Extends Mobile
+    UC_Explore -.->|&amp;lt;&amp;lt;include&amp;gt;&amp;gt; Yêu cầu Bản quyền| UC_Pay
+    UC_Radar -.->|&amp;lt;&amp;lt;include&amp;gt;&amp;gt; Yêu cầu Bản quyền| UC_Pay
+    UC_Search -.->|&amp;lt;&amp;lt;extends&amp;gt;&amp;gt;| UC_Explore
+    UC_Detail -.->|&amp;lt;&amp;lt;extends&amp;gt;&amp;gt;| UC_Explore
+    UC_TTS -.->|&amp;lt;&amp;lt;extends&amp;gt;&amp;gt;| UC_Detail
+    UC_Map -.->|&amp;lt;&amp;lt;extends&amp;gt;&amp;gt;| UC_Detail
+    UC_AutoAudio -.->|&amp;lt;&amp;lt;extends&amp;gt;&amp;gt;| UC_Radar
+
+    %% Includes & Extends CMS
+    UC_ManageTrans -.->|&amp;lt;&amp;lt;extends&amp;gt;&amp;gt; Đồng bộ App| UC_Sync
+    UC_ManageAudio -.->|&amp;lt;&amp;lt;extends&amp;gt;&amp;gt; Gán vào| UC_ManagePOI
+    UC_ManageTour -.->|&amp;lt;&amp;lt;extends&amp;gt;&amp;gt; Phân nhóm| UC_ManagePOI
+    UC_ManageAccess -.->|&amp;lt;&amp;lt;extends&amp;gt;&amp;gt; Cho phép truy cập| UC_Pay
+    
+    UC_MonitorSignalR -.->|&amp;lt;&amp;lt;include&amp;gt;&amp;gt; Ghi Log| UC_History
+    UC_MonitorSignalR -.->|&amp;lt;&amp;lt;extends&amp;gt;&amp;gt; Phát tín hiệu| UC_Heatmap
+                </pre>
+            </div>
+        </div>
+
+        <!-- CLASS DIAGRAM -->
+        <div id="classdiagram" class="feature-block border-t-pink-600">
+            <h2 class="text-3xl font-bold mb-6 text-slate-800">II. Sơ Đồ Lớp (Class Diagram) Toàn Hệ Thống</h2>
+            <div class="diagram-wrapper">
+                <pre class="mermaid">
+classDiagram
+    %% Core Entities
+    class Poi {
+        &lt;&lt;Entity&gt;&gt;
+        +int Id
+        +string Name
+        +double Latitude
+        +double Longitude
+        +int? TourId
+    }
+    class Translation {
+        &lt;&lt;Entity&gt;&gt;
+        +int Id
+        +string Key
+        +string LangCode
+        +string Value
+    }
+    class TourRoute {
+        &lt;&lt;Entity&gt;&gt;
+        +int Id
+        +string RouteName
+    }
+    class DeviceSubscription {
+        &lt;&lt;Entity&gt;&gt;
+        +string DeviceId
+        +bool IsPaid
+        +DateTime FirstLaunchDate
+    }
+    class AudioTrack {
+        &lt;&lt;Entity&gt;&gt;
+        +int Id
+        +int PoiId
+        +string FilePath
+    }
+    class DeviceActivityLog {
+        &lt;&lt;Entity&gt;&gt;
+        +long Id
+        +string DeviceId
+        +string ActivityType
+        +int? PoiId
+        +DateTime Timestamp
+    }
+
+    %% Backend Context
+    class AppDbContext {
+        +DbSet~Poi~ Pois
+        +DbSet~Translation~ Translations
+        +DbSet~TourRoute~ Tours
+        +DbSet~DeviceSubscription~ DeviceSubscriptions
+        +DbSet~AudioTrack~ AudioTracks
+        +DbSet~DeviceActivityLog~ DeviceActivityLogs
+        +SaveChanges()
+    }
+
+    %% ASP.NET MVC Controllers
+    namespace CMS_Backend {
+        class PoiController {
+            +Index()
+            +Create(Poi model)
+            +Edit(Poi model)
+            +Delete(int id)
+        }
+        class TranslationController {
+            +Index()
+            +UpdateDictionary(string key, string lang, string val)
+        }
+        class UsageHistoryController {
+            +Index(string deviceId, DateTime date)
+        }
+        class TourController {
+            +AssignPoiToTour(int tourId, int poiId)
+        }
+        class DeviceController {
+            +Approve(string deviceId)
+            +Revoke(string deviceId)
+        }
+        class AudioTrackController {
+            +UploadMp3(IFormFile file, int poiId)
+        }
+        class PoiApiController { 
+            &lt;&lt;REST&gt;&gt; 
+            +GetPois() ActionResult
+        }
+        class MonitoringHub { 
+            &lt;&lt;SignalR&gt;&gt; 
+            +OnConnectedAsync() Task
+            +OnDisconnectedAsync() Task
+            +UpdateLocation(int poiId)
+            -BroadcastHeatmap()
+            -LogActivityToDb(string type, int? poiId)
+        }
+    }
+
+    %% Mobile App Components
+    namespace Mobile_App {
+        class AppBootstrapper {
+            +InitializeAppAsync()
+        }
+        class SubscriptionService {
+            +CheckDeviceAccessAsync(string id) bool
+        }
+        class ApiService {
+            +FetchCmsDataAsync() Task
+        }
+        class LocalDbRepository { 
+            &lt;&lt;SQLite&gt;&gt; 
+            +InsertAllAsync(data)
+            +GetLocalPois() List
+        }
+        class HomeViewModel {
+            +LoadData()
+            +Search(string query)
+        }
+        class MapPage {
+            +StartTracking()
+        }
+        class PlaceDetailPage {
+            +PlayAudio()
+            +OpenMap()
+        }
+        class GeolocationTimer {
+            +OnTick()
+        }
+        class NarrationEngine {
+            +PlayTTS(string text)
+        }
+        class LocalizationResourceManager {
+            +string CurrentLanguage
+            +SetCulture(string culture)
+            +GetValue(string key) string
+        }
+        class SettingsPage {
+            +ChangeLanguageCommand
+        }
+    }
+
+    %% Relationships DB
+    AppDbContext "1" *-- "*" Poi
+    AppDbContext "1" *-- "*" Translation
+    AppDbContext "1" *-- "*" TourRoute
+    AppDbContext "1" *-- "*" DeviceSubscription
+    AppDbContext "1" *-- "*" AudioTrack
+    AppDbContext "1" *-- "*" DeviceActivityLog
+
+    Poi "1" o-- "*" AudioTrack
+    TourRoute "1" o-- "*" Poi
+
+    %% Backend Deps
+    PoiController ..&gt; AppDbContext
+    TranslationController ..&gt; AppDbContext
+    UsageHistoryController ..&gt; AppDbContext : Queries Logs
+    TourController ..&gt; AppDbContext
+    DeviceController ..&gt; AppDbContext
+    AudioTrackController ..&gt; AppDbContext
+    PoiApiController ..&gt; AppDbContext
+    MonitoringHub ..&gt; AppDbContext : Saves Logs
+    
+    %% Mobile Deps
+    AppBootstrapper ..&gt; SubscriptionService : Validates Trial
+    AppBootstrapper ..&gt; ApiService : Fetch CMS JSON
+    ApiService ..&gt; PoiApiController : HTTP GET
+    AppBootstrapper ..&gt; LocalDbRepository : Cache SQLite
+    
+    HomeViewModel ..&gt; LocalDbRepository
+    HomeViewModel ..&gt; LocalizationResourceManager : Multi-language Bindings
+    SettingsPage ..&gt; LocalizationResourceManager : Updates Culture
+    
+    MapPage ..&gt; GeolocationTimer
+    MapPage ..&gt; NarrationEngine
+    MapPage ..&gt; MonitoringHub : SignalR Send/Recv
+                </pre>
+            </div>
+        </div>
+
+        <!-- F1 -->
+        <div id="feat1" class="feature-block border-t-indigo-500">
+            <h2 class="text-3xl font-bold mb-6 text-slate-800">1. Khởi động App</h2>
+            <div class="grid lg:grid-cols-2 gap-6">
+                <div class="diagram-wrapper lg:col-span-1">
+                    <div class="diagram-title">Sơ Đồ Lớp <span>Class Diagram</span></div>
+                    <pre class="mermaid">
+classDiagram
+    class App {
+        &lt;&lt;App.xaml.cs&gt;&gt;
+        +OnStart()
+    }
+    class SubscriptionService {
+        &lt;&lt;SubscriptionService.cs&gt;&gt;
+        +CheckStatusAsync(deviceId)
+    }
+    class SubscriptionController {
+        &lt;&lt;SubscriptionController.cs&gt;&gt;
+        +CheckDeviceStatus(request)
+    }
+    class ApiService {
+        &lt;&lt;ApiService.cs&gt;&gt;
+        +GetPoisAsync()
+    }
+    class PoiApiController {
+        &lt;&lt;PoiApiController.cs&gt;&gt;
+        +GetPois()
+    }
+    class TranslationApiController {
+        &lt;&lt;TranslationApiController.cs&gt;&gt;
+        +GetTranslations(lang)
+    }
+    class LocalDbService {
+        &lt;&lt;LocalDbService.cs&gt;&gt;
+    }
+    
+    App ..&gt; SubscriptionService
+    SubscriptionService ..&gt; SubscriptionController : HTTP POST
+    App ..&gt; ApiService
+    ApiService ..&gt; PoiApiController : HTTP GET
+    ApiService ..&gt; TranslationApiController : HTTP GET
+    ApiService ..&gt; LocalDbService
+                    </pre>
+                </div>
+                <div class="diagram-wrapper lg:col-span-1">
+                    <div class="diagram-title">Sơ Đồ Hoạt Động <span>Activity Diagram</span></div>
+                    <pre class="mermaid">
+flowchart TD
+    Start(["Mở App (App.xaml.cs)"]) --&gt; CheckID["Đọc DeviceID"]
+    CheckID --&gt; CallSub["Gọi SubscriptionService.cs"]
+    CallSub --&gt; API1["SubscriptionController.cs API check"]
+    API1 --&gt; IsValid{"Trạng thái?"}
+    IsValid --&gt;|Expired| Block["Mở PaywallPage.xaml"]
+    IsValid --&gt;|Trial/Premium| Sync["Gọi ApiService.cs\n(Kéo dữ liệu)"]
+    Sync --&gt; Poi["PoiApiController.cs (Lấy POI)"]
+    Poi --&gt; Trans["TranslationApiController.cs (Lấy Dịch thuật)"]
+    Trans --&gt; Save["Lưu vào LocalDbService.cs (SQLite)"]
+    Save --&gt; Home["Mở HomePage.xaml"]
+                    </pre>
+                </div>
+                <div class="diagram-wrapper lg:col-span-2">
+                    <div class="diagram-title">Sơ Đồ Tuần Tự <span>Sequence Diagram</span></div>
+                    <pre class="mermaid">
+sequenceDiagram
+    participant App as App.xaml.cs
+    participant SubSvc as SubscriptionService.cs
+    participant SubCtrl as SubscriptionController.cs (CMS API)
+    participant ApiSvc as ApiService.cs
+    participant PoiCtrl as PoiApiController.cs (CMS API)
+    participant TransCtrl as TranslationApiController.cs (CMS API)
+    participant LocalDb as LocalDbService.cs
+
+    App->>SubSvc: CheckStatusAsync(deviceId)
+    SubSvc->>SubCtrl: CheckDeviceStatus(request)
+    SubCtrl-->>SubSvc: Returns { status }
+    
+    alt status == "Expired"
+        App-->>User: Show Paywall
+    else Valid (Trial / Premium)
+        App->>ApiSvc: GetPoisAsync()
+        ApiSvc->>PoiCtrl: GetPois()
+        PoiCtrl-->>ApiSvc: List of Poi
+        
+        opt currentLang != "vi"
+            ApiSvc->>TransCtrl: GetPoiTranslations(targetLang)
+            TransCtrl-->>ApiSvc: List of TranslationDto
+        end
+        
+        ApiSvc->>LocalDb: InsertAllAsync(data)
+        ApiSvc-->>App: Data fetch completed
+    end
+                    </pre>
+                </div>
+            </div>
+        </div>
+
+        <div id="feat2" class="feature-block border-t-teal-500">
+            <h2 class="text-3xl font-bold mb-6 text-slate-800">2. Khám Phá Quán Ăn (Mobile)</h2>
+            <div class="grid lg:grid-cols-2 gap-6">
+                <div class="diagram-wrapper lg:col-span-1">
+                    <div class="diagram-title">Sơ Đồ Lớp <span>Class Diagram</span></div>
+                    <pre class="mermaid">
+classDiagram
+    class HomePage { -HomeViewModel ctx }
+    class HomeViewModel {
+        +ObservableCollection Places
+        +SearchByName(string query)
+    }
+    class PoiRepository{ +GetAllPoisAsync() List }
+    HomePage o-- HomeViewModel
+    HomeViewModel ..> PoiRepository
+                    </pre>
+                </div>
+                <div class="diagram-wrapper lg:col-span-1">
+                    <div class="diagram-title">Sơ Đồ Hoạt Động <span>Activity Diagram</span></div>
+                    <pre class="mermaid">
+flowchart TD
+    Start(["Mở Tab Khám Phá"]) --> Load["Đọc SQLite Local"]
+    Load --> Bind["Hiển thị danh sách"]
+    Bind --> Search{"Gõ tìm kiếm?"}
+    Search --> Filter["Lọc bộ nhớ đệm (Local)"] --> Bind
+                    </pre>
+                </div>
+                <div class="diagram-wrapper lg:col-span-2">
+                    <div class="diagram-title">Sơ Đồ Tuần Tự <span>Sequence Diagram</span></div>
+                    <pre class="mermaid">
+sequenceDiagram
+    participant User
+    participant View as HomePage
+    participant VM as HomeViewModel
+    participant Repo as PoiRepository
+    participant LocalDb as LocalDbService
+
+    User->>View: Open Explore Tab
+    View->>VM: LoadDataAsync()
+    VM->>Repo: GetAllPoisAsync()
+    Repo->>LocalDb: GetOfflinePoisAsync()
+    LocalDb-->>Repo: List of Poi
+    Repo-->>VM: List of Poi
+    User->>View: SearchTextChanged()
+    View->>VM: SearchByName(keyword)
+    VM->>VM: RemoveDiacritics()
+    VM-->>View: OnPropertyChanged()
+                    </pre>
+                </div>
+            </div>
+        </div>
+
+        <div id="feat3" class="feature-block border-t-blue-500">
+            <h2 class="text-3xl font-bold mb-6 text-slate-800">3. Xem Chi Tiết & Nghe TTS (Mobile)</h2>
+            <div class="grid lg:grid-cols-2 gap-6">
+                <div class="diagram-wrapper lg:col-span-1">
+                    <div class="diagram-title">Sơ Đồ Lớp <span>Class Diagram</span></div>
+                    <pre class="mermaid">
+classDiagram
+    class PlaceDetailPage
+    class NarrationEngine { +PlayNarrationAsync(place, isManual) }
+    class MapHelper { +OpenGoogleMaps(lat, lng) }
+    PlaceDetailPage ..> NarrationEngine
+    PlaceDetailPage ..> MapHelper
+                    </pre>
+                </div>
+                <div class="diagram-wrapper lg:col-span-1">
+                    <div class="diagram-title">Sơ Đồ Hoạt Động <span>Activity Diagram</span></div>
+                    <pre class="mermaid">
+flowchart TD
+    View(["Xem Món Ăn"]) --> Action{"Nhấn nút?"}
+    Action -->|Chỉ đường| Maps["Mở Intent Google Maps"]
+    Action -->|Nghe TTS| Voice["Phát âm thanh mô tả Lịch Sử"]
+                    </pre>
+                </div>
+                <div class="diagram-wrapper lg:col-span-2">
+                    <div class="diagram-title">Sơ Đồ Tuần Tự <span>Sequence Diagram</span></div>
+                    <pre class="mermaid">
+sequenceDiagram
+    actor User
+    participant Page as PlaceDetailPage
+    participant Voice as NarrationEngine
+    participant Google as Google Translate API
+    participant TTS as OS TTS
+    participant Map as OS Maps
+
+    User->>Page: OnPlayPauseClicked()
+    Page->>Voice: PlayNarrationAsync(place)
+    alt ShouldTranslate()
+        Voice->>Google: TranslateTextAsync()
+        Google-->>Voice: Translated Text
+    end
+    Voice->>TTS: SpeakAsync()
+    TTS-->>User: AudioOutput()
+    
+    User->>Page: OnRouteClicked()
+    Page->>Map: OpenAsync(location, options)
+    Map-->>User: Show Route
+                    </pre>
+                </div>
+            </div>
+        </div>
+        <!-- F4 -->
+        <div id="feat4" class="feature-block border-t-emerald-500">
+            <h2 class="text-3xl font-bold mb-6 text-slate-800">4. Bản Đồ Radar & Geofencing (Mobile)</h2>
+            <div class="grid lg:grid-cols-2 gap-6">
+                <div class="diagram-wrapper lg:col-span-1">
+                    <div class="diagram-title">Sơ Đồ Lớp <span>Class Diagram</span></div>
+                    <pre class="mermaid">
+classDiagram
+    class MapPage
+    class GeolocationTimer { +OnTick() }
+    class Location { +CalculateDistance() double }
+    MapPage *-- GeolocationTimer
+    GeolocationTimer ..> Location
+                    </pre>
+                </div>
+                <div class="diagram-wrapper lg:col-span-1">
+                    <div class="diagram-title">Sơ Đồ Hoạt Động <span>Activity Diagram</span></div>
+                    <pre class="mermaid">
+flowchart TD
+    Tick(["Timer 5s"]) --> GPS["Lấy GPS Hiện Tại"]
+    GPS --> Check["Tính khoảng cách tới các POI"]
+    Check --> Cond{"Bán kính <= 15m?"}
+    Cond -->|Nhiều quán thỏa mãn| Filter["Lọc Priority (Độ ưu tiên)"]
+    Filter --> Play["Kích hoạt Audio quán cao điểm nhất"]
+    Cond -->|False| Wait["Chờ chu kỳ tiếp theo"]
+                    </pre>
+                </div>
+                <div class="diagram-wrapper lg:col-span-2">
+                    <div class="diagram-title">Sơ Đồ Tuần Tự <span>Sequence Diagram</span></div>
+                    <pre class="mermaid">
+sequenceDiagram
+    participant Timer
+    participant Map as MapPage
+    participant Helper as LocationHelper
+    participant GPS as OS Geolocation
+    participant Voice as NarrationEngine
+    participant User
+
+    Timer->>Map: CheckLocation()
+    Map->>GPS: GetLocationAsync()
+    GPS-->>Map: Location
+    Map->>Map: Geolocation_LocationChanged(location)
+    Map->>Helper: CalculateDistanceInMeters()
+    Helper-->>Map: distance
+    
+    alt distance <= Radius
+        Map->>Voice: PlayNarrationAsync(foodPlace)
+        Voice-->>User: SpeakAsync()
+    else distance > Radius
+        Map->>Map: Update Marker UI
+    end
+                    </pre>
+                </div>
+            </div>
+        </div>
+
+        <!-- F5 -->
+        <div id="feat5" class="feature-block border-t-orange-500">
+            <h2 class="text-3xl font-bold mb-6 text-slate-800">5. Màn Hình Radar Heatmap Đám Đông</h2>
+            <div class="grid lg:grid-cols-2 gap-6">
+                <div class="diagram-wrapper lg:col-span-1">
+                    <div class="diagram-title">Sơ Đồ Lớp <span>Class Diagram</span></div>
+                    <pre class="mermaid">
+classDiagram
+    class MapPage {
+        +UpdateHeatmap(json)
+    }
+    class SignalRClient {
+        +OnHeatmapDataReceived Event
+    }
+    MapPage ..> SignalRClient
+                    </pre>
+                </div>
+                <div class="diagram-wrapper lg:col-span-1">
+                    <div class="diagram-title">Sơ Đồ Hoạt Động <span>Activity Diagram</span></div>
+                    <pre class="mermaid">
+flowchart TD
+    Start(["Lắng nghe sự kiện"]) --> Recv["Nhận JSON Heatmap từ Server"]
+    Recv --> Parse["Phân tích dữ liệu (Tọa độ, Số lượng)"]
+    Parse --> Render["Tô màu đỏ/cam/vàng lên Bản Đồ Radar"]
+                    </pre>
+                </div>
+                <div class="diagram-wrapper lg:col-span-2">
+                    <div class="diagram-title">Sơ Đồ Tuần Tự <span>Sequence Diagram</span></div>
+                    <pre class="mermaid">
+sequenceDiagram
+    autonumber
+    participant Hub as MonitoringHub
+    participant App as Mobile App
+    participant Map as MapPage
+
+    Hub->>App: SendAsync("UpdateHeatmap", json)
+    App->>App: SharedHub.On("UpdateHeatmap")
+    App->>Event: HeatmapDataReceived?.Invoke(null, jsonStr)
+                    </pre>
+                </div>
+            </div>
+        </div>
+
+        <!-- F6 -->
+        <div id="feat6" class="feature-block border-t-blue-700">
+            <h2 class="text-3xl font-bold mb-6 text-slate-800">6. Theo dõi thiết bị đang hoạt động</h2>
+            <div class="grid lg:grid-cols-2 gap-6">
+                <div class="diagram-wrapper lg:col-span-1">
+                    <div class="diagram-title">Sơ Đồ Lớp <span>Class Diagram</span></div>
+                    <pre class="mermaid">
+classDiagram
+    class MonitoringHub {
+        +ConcurrentDictionary OnlineUsers
+        +UpdateLocation(poiId)
+        -BroadcastHeatmap()
+    }
+    class AppDbContext {
+        +DbSet DeviceActivityLogs
+    }
+    MonitoringHub ..> AppDbContext
+                    </pre>
+                </div>
+                <div class="diagram-wrapper lg:col-span-1">
+                    <div class="diagram-title">Sơ Đồ Hoạt Động <span>Activity Diagram</span></div>
+                    <pre class="mermaid">
+flowchart TD
+    Recv(["Nhận Tọa độ từ Client"]) --> Dict["Cập nhật RAM Dictionary"]
+    Dict --> Group["Tính toán Mật độ"]
+    Group --> Broad["Broadcast Heatmap"]
+    Dict --> DB["Insert Log vào DB"]
+                    </pre>
+                </div>
+                <div class="diagram-wrapper lg:col-span-2">
+                    <div class="diagram-title">Sơ Đồ Tuần Tự <span>Sequence Diagram</span></div>
+                    <pre class="mermaid">
+sequenceDiagram
+    autonumber
+    actor Mobile as Mobile App
+    actor Admin as CMS Monitoring Page
+    participant Hub as MonitoringHub
+
+    Mobile->>Hub: OnConnectedAsync()
+    Hub->>Admin: SendAsync("DeviceConnected", device, count)
+
+    Admin->>Hub: OnConnectedAsync()
+    Hub-->>Admin: SendAsync("LoadInitialDevices", devices, count)
+
+    loop each location update
+        Mobile->>Hub: UpdateUserLocation(poiId)
+        Hub->>Hub: BroadcastHeatmap()
+        Hub-->>Mobile: SendAsync("UpdateHeatmap", json)
+        Hub-->>Admin: SendAsync("UpdateHeatmap", json)
+    end
+
+    Mobile->>Hub: OnDisconnectedAsync()
+    Hub-->>Admin: SendAsync("DeviceDisconnected", deviceId, count)
+    Hub->>Hub: BroadcastHeatmap()
+                    </pre>
+                </div>
+            </div>
+        </div>
+
+        <!-- F7 -->
+        <div id="feat7" class="feature-block border-t-red-600">
+            <h2 class="text-3xl font-bold mb-6 text-slate-800">7. POI Management</h2>
+            <div class="grid lg:grid-cols-2 gap-6">
+                <div class="diagram-wrapper lg:col-span-1">
+                    <div class="diagram-title">Sơ Đồ Lớp <span>Class Diagram</span></div>
+                    <pre class="mermaid">
+classDiagram
+    class PoiController {
+        +Create(Poi model)
+    }
+    class Poi { +Name +Lat +Lng }
+    PoiController ..> Poi
+                    </pre>
+                </div>
+                <div class="diagram-wrapper lg:col-span-1">
+                    <div class="diagram-title">Sơ Đồ Hoạt Động <span>Activity Diagram</span></div>
+                    <pre class="mermaid">
+flowchart TD
+    Admin(["Thêm POI"]) --> Form["Nhập Data"] --> DB["Lưu DB"]
+                    </pre>
+                </div>
+                <div class="diagram-wrapper lg:col-span-2">
+                    <div class="diagram-title">Sơ Đồ Tuần Tự <span>Sequence Diagram</span></div>
+                    <pre class="mermaid">
+sequenceDiagram
+    autonumber
+    actor Admin
+    participant View as Create.cshtml
+    participant Ctrl as PoiController
+    participant FS as FileSystem
+    participant Context as AppDbContext
+    participant Db as PostgreSQL
+
+    Admin->>Ctrl: Create()
+    Ctrl-->>View: View()
+    Admin->>View: Submit Create form
+    View->>Ctrl: Create(Poi poi, IFormFile ImageFile)
+    alt ModelState.IsValid
+        opt ImageFile != null
+            Ctrl->>FS: CopyToAsync(filename)
+        end
+        Ctrl->>Context: Add(poi)
+        Context->>Db: SaveChangesAsync()
+        Ctrl-->>Admin: RedirectToAction("Index")
+    else ModelState invalid
+        Ctrl-->>View: View(poi)
+    end
+                    </pre>
+                </div>
+            </div>
+        </div>
+
+        <!-- F8 -->
+        <div id="feat8" class="feature-block border-t-yellow-600">
+            <h2 class="text-3xl font-bold mb-6 text-slate-800">8. TRANSLATIONS</h2>
+            <div class="grid lg:grid-cols-2 gap-6">
+                <div class="diagram-wrapper lg:col-span-1">
+                    <div class="diagram-title">Sơ Đồ Lớp <span>Class Diagram</span></div>
+                    <pre class="mermaid">
+classDiagram
+    class TranslationController {
+        +UpdateDictionary(key, lang, val)
+    }
+    class Translation { +Key +Value }
+    TranslationController ..> Translation
+                    </pre>
+                </div>
+                <div class="diagram-wrapper lg:col-span-1">
+                    <div class="diagram-title">Sơ Đồ Hoạt Động <span>Activity Diagram</span></div>
+                    <pre class="mermaid">
+flowchart TD
+    Admin(["Sửa Từ Vựng"]) --> Edit["Nhập Value mới"] --> Save["Lưu DB & Xóa Cache"]
+                    </pre>
+                </div>
+                <div class="diagram-wrapper lg:col-span-2">
+                    <div class="diagram-title">Sơ Đồ Tuần Tự <span>Sequence Diagram</span></div>
+                    <pre class="mermaid">
+sequenceDiagram
+    autonumber
+    actor Admin
+    participant Ctrl as TranslationController
+    participant ViewBag as ViewBag.PoiList
+    participant Context as AppDbContext
+    participant Db as PostgreSQL
+
+    Admin->>Ctrl: Index()
+    Ctrl->>Context: ToListAsync()
+    Context-->>Admin: Index.cshtml
+
+    Admin->>Ctrl: Create()
+    Ctrl-->>Admin: Create.cshtml
+    Admin->>Ctrl: Create(translation)
+    alt ModelState.IsValid
+        Ctrl->>Context: Add(translation)
+        Context->>Db: SaveChangesAsync()
+        Ctrl-->>Admin: RedirectToAction("Index")
+    else ModelState invalid
+        Ctrl-->>Admin: View(translation)
+    end
+
+    Admin->>Ctrl: Edit(id, translation)
+    alt ModelState.IsValid
+        Ctrl->>Context: Update(translation)
+        Context->>Db: SaveChangesAsync()
+        Ctrl-->>Admin: RedirectToAction("Index")
+    else validation failure
+        Ctrl-->>Admin: View(translation)
+    end
+                    </pre>
+                </div>
+            </div>
+        </div>
+
+        <!-- F9 -->
+        <div id="feat9" class="feature-block border-t-fuchsia-500">
+            <h2 class="text-3xl font-bold mb-6 text-slate-800">9. HISTORY</h2>
+            <div class="grid lg:grid-cols-2 gap-6">
+                <div class="diagram-wrapper lg:col-span-1">
+                    <div class="diagram-title">Sơ Đồ Lớp <span>Class Diagram</span></div>
+                    <pre class="mermaid">
+classDiagram
+    class UsageHistoryController {
+        +Index(string deviceId, DateTime date)
+    }
+    class DeviceActivityLog {
+        +ActionType
+        +Timestamp
+    }
+    UsageHistoryController ..> DeviceActivityLog
+                    </pre>
+                </div>
+                <div class="diagram-wrapper lg:col-span-1">
+                    <div class="diagram-title">Sơ Đồ Hoạt Động <span>Activity Diagram</span></div>
+                    <pre class="mermaid">
+flowchart TD
+    Admin(["Mở Lịch Sử"]) --> Query["Tìm theo DeviceID"] --> Render["Vẽ Dòng Thời Gian Timeline"]
+                    </pre>
+                </div>
+                <div class="diagram-wrapper lg:col-span-2">
+                    <div class="diagram-title">Sơ Đồ Tuần Tự <span>Sequence Diagram</span></div>
+                    <pre class="mermaid">
+sequenceDiagram
+    autonumber
+    actor Mobile as Mobile App
+    actor Admin
+    participant Api as ApiService
+    participant Ctrl as UsageHistoryController
+    participant Context as AppDbContext
+    participant Db as PostgreSQL
+
+    Mobile->>Api: LogAppAccessAsync(deviceId)
+    Api->>Ctrl: LogAccess()
+    Ctrl->>Context: Add(UsageHistory)
+    Context->>Db: SaveChangesAsync()
+    alt Save succeeded
+        Ctrl-->>Api: Ok()
+    else Save failed
+        Ctrl-->>Api: StatusCode(500)
+    end
+
+    Admin->>Ctrl: Index(actionType)
+    Ctrl->>Context: ToListAsync()
+    Context-->>Ctrl: List of UsageHistory
+    Ctrl-->>Admin: View(history)
+                    </pre>
+                </div>
+            </div>
+        </div>
+
+        <!-- F10 -->
+        <div id="feat10" class="feature-block border-t-cyan-600">
+            <h2 class="text-3xl font-bold mb-6 text-slate-800">10. TOUR Management</h2>
+            <div class="grid lg:grid-cols-2 gap-6">
+                <div class="diagram-wrapper lg:col-span-1">
+                    <div class="diagram-title">Sơ Đồ Lớp <span>Class Diagram</span></div>
+                    <pre class="mermaid">
+classDiagram
+    class TourController {
+        +Create(Tour tour, IFormFile ImageFile)
+        +Edit(int id, Tour tour)
+    }
+    class Tour {
+        +int Id
+        +string TourName
+        +string PoiIds
+        +GetPoiCount() int
+    }
+    TourController ..> Tour
+                    </pre>
+                </div>
+                <div class="diagram-wrapper lg:col-span-1">
+                    <div class="diagram-title">Sơ Đồ Hoạt Động <span>Activity Diagram</span></div>
+                    <pre class="mermaid">
+flowchart TD
+    Admin(["Mở Danh sách Tour"]) --> Fetch["Controller lấy dữ liệu từ DB"]
+    Fetch --> Loop["Duyệt qua từng Tour"]
+    Loop --> Count["Gọi hàm GetPoiCount() cắt chuỗi PoiIds"]
+    Count --> Render["Hiển thị con số lên giao diện"]
+                    </pre>
+                </div>
+                <div class="diagram-wrapper lg:col-span-2">
+                    <div class="diagram-title">Sơ Đồ Tuần Tự <span>Sequence Diagram</span></div>
+                    <pre class="mermaid">
+sequenceDiagram
+    autonumber
+    actor Admin
+    participant Ctrl as TourController
+    participant FS as FileSystem
+    participant Context as AppDbContext
+    participant View as Razor View
+
+    Admin->>Ctrl: Create()
+    Ctrl-->>Admin: Create.cshtml
+
+    Admin->>Ctrl: Create(Tour tour, IFormFile ImageFile)
+    alt ModelState.IsValid
+        opt ImageFile != null
+            Ctrl->>FS: CopyToAsync(filename)
+        end
+        Ctrl->>Context: Add(tour)
+        Ctrl->>Context: SaveChangesAsync()
+        Ctrl-->>Admin: RedirectToAction("Index")
+    else ModelState invalid
+        Ctrl-->>Admin: View(tour)
+    end
+
+    Admin->>Ctrl: Index()
+    Ctrl->>Context: ToListAsync()
+    Context-->>Ctrl: List of Tour
+    Ctrl->>View: View(tours)
+    View-->>Admin: Index.cshtml rendered
+                    </pre>
+                </div>
+            </div>
+        </div>
+
+        <!-- F11 -->
+        <div id="feat11" class="feature-block border-t-purple-700">
+            <h2 class="text-3xl font-bold mb-6 text-slate-800">11. DEVICE ACCESS </h2>
+            <div class="grid lg:grid-cols-2 gap-6">
+                <div class="diagram-wrapper lg:col-span-1">
+                    <div class="diagram-title">Sơ Đồ Lớp <span>Class Diagram</span></div>
+                    <pre class="mermaid">
+classDiagram
+    class DeviceController {
+        +Approve(string deviceId)
+    }
+    class DeviceSubscription { +IsPaid }
+    DeviceController ..> DeviceSubscription
+                    </pre>
+                </div>
+                <div class="diagram-wrapper lg:col-span-1">
+                    <div class="diagram-title">Sơ Đồ Hoạt Động <span>Activity Diagram</span></div>
+                    <pre class="mermaid">
+flowchart TD
+    Admin(["Kiểm tra bill chuyển khoản"]) --> Click["Bấm Duyệt"] --> DB["Update IsPaid = True"]
+                    </pre>
+                </div>
+                <div class="diagram-wrapper lg:col-span-2">
+                    <div class="diagram-title">Sơ Đồ Tuần Tự <span>Sequence Diagram</span></div>
+                    <pre class="mermaid">
+sequenceDiagram
+    autonumber
+    actor Mobile as Mobile App
+    actor Admin
+    participant SubApi as SubscriptionController
+    participant Ctrl as DeviceController
+    participant Context as AppDbContext
+    participant Db as PostgreSQL
+
+    Mobile->>SubApi: CheckDeviceStatus(request)
+    SubApi->>Context: FirstOrDefaultAsync()
+    alt subscription == null
+        SubApi->>Context: Add(DeviceSubscription)
+        Context->>Db: SaveChangesAsync()
+        SubApi-->>Mobile: Ok(Trial)
+    else subscription exists
+        SubApi-->>Mobile: Ok(Status)
+    end
+
+    Admin->>Ctrl: Index()
+    Ctrl->>Context: ToListAsync()
+    Context-->>Admin: Index.cshtml
+
+    Admin->>Ctrl: ApproveDevice(deviceId)
+    Ctrl->>Context: FirstOrDefaultAsync()
+    alt device != null
+        Context->>Db: SaveChangesAsync()
+        Ctrl-->>Admin: RedirectToAction("Index")
+    else device == null
+        Ctrl-->>Admin: RedirectToAction("Index")
+    end
+                    </pre>
+                </div>
+            </div>
+        </div>
+
+        <!-- F12 -->
+        <div id="feat12" class="feature-block border-t-rose-600">
+            <h2 class="text-3xl font-bold mb-6 text-slate-800">12. AUDIO </h2>
+            <div class="grid lg:grid-cols-2 gap-6">
+                <div class="diagram-wrapper lg:col-span-1">
+                    <div class="diagram-title">Sơ Đồ Lớp <span>Class Diagram</span></div>
+                    <pre class="mermaid">
+classDiagram
+    class AudioTrackController {
+        +UploadMp3(IFormFile file, int poiId)
+    }
+    class AudioTrack { +FilePath }
+    AudioTrackController ..> AudioTrack
+                    </pre>
+                </div>
+                <div class="diagram-wrapper lg:col-span-1">
+                    <div class="diagram-title">Sơ Đồ Hoạt Động <span>Activity Diagram</span></div>
+                    <pre class="mermaid">
+flowchart TD
+    Admin(["Upload MP3"]) --> Val{"Size < 5MB?"}
+    Val -->|Đúng| Disk["Lưu /wwwroot/"] --> DB["Lưu Path vào DB"]
+                    </pre>
+                </div>
+                <div class="diagram-wrapper lg:col-span-2">
+                    <div class="diagram-title">Sơ Đồ Tuần Tự <span>Sequence Diagram</span></div>
+                    <pre class="mermaid">
+sequenceDiagram
+    autonumber
+    actor Admin
+    participant Ctrl as AudioTrackController
+    participant ViewBag as ViewBag.PoiList
+    participant Context as AppDbContext
+    participant Db as PostgreSQL
+
+    Admin->>Ctrl: Index()
+    Ctrl->>Context: ToListAsync()
+    Context-->>Admin: Index.cshtml
+
+    Admin->>Ctrl: Create()
+    Ctrl-->>Admin: Create.cshtml
+
+    Admin->>Ctrl: Create(AudioTrack audio)
+    alt ModelState.IsValid
+        Ctrl->>Context: Add(audio)
+        Context->>Db: SaveChangesAsync()
+        Ctrl-->>Admin: RedirectToAction("Index")
+    else ModelState invalid
+        Ctrl-->>Admin: View(audio)
+    end
+
+    Admin->>Ctrl: Edit(id, audio)
+    alt IsValid
+        Ctrl->>Context: Update(audio)
+        Context->>Db: SaveChangesAsync()
+        Ctrl-->>Admin: RedirectToAction("Index")
+    else Invalid
+        Ctrl-->>Admin: View(audio)
+    end
+                    </pre>
+                </div>
+            </div>
+        </div>
+
+        <!-- F13 -->
+        <div id="feat13" class="feature-block border-t-yellow-500">
+            <h2 class="text-3xl font-bold mb-6 text-slate-800">13. Đa ngôn ngữ</h2>
+            <div class="grid lg:grid-cols-2 gap-6">
+                <div class="diagram-wrapper lg:col-span-1">
+                    <div class="diagram-title">Sơ Đồ Lớp <span>Class Diagram</span></div>
+                    <pre class="mermaid">
+classDiagram
+    class SettingsPage {
+        +ChangeLanguage(string langCode)
+    }
+    class LocalizationResourceManager {
+        +string CurrentLanguage
+        +SetCulture(CultureInfo culture)
+        +event PropertyChanged
+    }
+    class Preferences {
+        +Set(key, value)
+    }
+    SettingsPage ..> LocalizationResourceManager
+    LocalizationResourceManager ..> Preferences
+                    </pre>
+                </div>
+                <div class="diagram-wrapper lg:col-span-1">
+                    <div class="diagram-title">Sơ Đồ Hoạt Động (Cấu trúc 3 lớp) <span>Activity Diagram</span></div>
+                    <pre class="mermaid">
+flowchart TD
+    Change(["Khách đổi Ngôn Ngữ"]) --> A["1. Giao diện (Tĩnh)"]
+    Change --> B["2. Dữ liệu POI (Động)"]
+    Change --> C["3. Giọng đọc Audio (TTS)"]
+
+    A --> A1["Cập nhật CultureInfo"] --> A2["Binding UI tự Load lại"]
+    B --> B1["Gọi /api/TranslationApi"] --> B2["Lưu vào SQLite"]
+    C --> C1["Dịch bằng Google Translate"] --> C2["OS TTS phát âm"]
+                    </pre>
+                </div>
+                <div class="diagram-wrapper lg:col-span-2">
+                    <div class="diagram-title">Sơ Đồ Tuần Tự <span>Sequence Diagram</span></div>
+                    <pre class="mermaid">
+sequenceDiagram
+    autonumber
+    participant Settings as SettingsPage
+    participant Loc as LocalizationResourceManager
+    participant Pref as Preferences
+    participant VM as HomeViewModel
+    participant Repo as PoiRepository
+    participant Api as ApiService
+
+    Settings->>Settings: ChangeLanguageAsync()
+    Settings->>Loc: SetCulture(new CultureInfo(code))
+    Loc->>Pref: Set("AppLanguage", code)
+    Loc->>VM: PropertyChanged("CurrentLanguageCode")
+
+    VM->>Repo: GetAllPoisAsync()
+    Repo->>Api: GetPoisAsync()
+    opt code != "vi"
+        Api->>Api: GetFromJsonAsync("/TranslationApi")
+    end
+    Api-->>Repo: List of Poi
+    Repo-->>VM: List of Poi
+                    </pre>
+                </div>
+            </div>
+        </div>
+
+        <!-- <footer class="mt-16 text-center text-slate-400 text-sm border-t border-slate-200 pt-8 pb-8">
+            <p>&copy; 2026 SGU Food Tour Project Documentation. <br />Hệ thống sơ đồ phân rã theo Module, chuẩn mực Đồ án Kỹ thuật Phần mềm.</p>
+        </footer> -->
+    </div>
+    <script>
+        document.addEventListener('DOMContentLoaded', function () {
+            mermaid.initialize({ startOnLoad: true, securityLevel: 'loose', fontFamily: 'Outfit, sans-serif' });
+        });
+    </script>
+</body>
+
+</html>

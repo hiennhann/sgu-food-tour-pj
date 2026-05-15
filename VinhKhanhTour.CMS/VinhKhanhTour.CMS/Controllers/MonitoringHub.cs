@@ -3,14 +3,14 @@ using System.Collections.Concurrent;
 using System;
 using System.Threading.Tasks;
 
-namespace VinhKhanhTour.CMS // Hoặc VinhKhanhTour.CMS.Hubs tùy bạn đang để
+namespace VinhKhanhTour.CMS 
 {
     public class DeviceInfo
     {
         public string DeviceId { get; set; }
         public string IpAddress { get; set; }
         public string ConnectTime { get; set; }
-        public int CurrentPoiId { get; set; } // Số 0 nghĩa là đang đi rông ngoài đường, lớn hơn 0 là đang vào radar quán
+        public int CurrentPoiId { get; set; } 
     }
 
     public class MonitoringHub : Hub
@@ -34,14 +34,13 @@ namespace VinhKhanhTour.CMS // Hoặc VinhKhanhTour.CMS.Hubs tùy bạn đang đ
                 };
 
                 OnlineDevices.TryAdd(Context.ConnectionId, newDevice);
-                await Clients.All.SendAsync("DeviceConnected", newDevice, OnlineDevices.Count);
+                await Clients.All.SendAsync("DeviceConnected", newDevice, OnlineDevices.Count); //
             }
             else
             {
-                // 2. NẾU LÀ ADMIN (TRÌNH DUYỆT) VỪA MỞ HOẶC F5 LẠI TRANG DASHBOARD
                 // Lấy toàn bộ danh sách đang có sẵn trong RAM gửi riêng cho Admin này
                 var currentDevices = OnlineDevices.Values.ToList();
-                await Clients.Caller.SendAsync("LoadInitialDevices", currentDevices, currentDevices.Count);
+                await Clients.Caller.SendAsync("LoadInitialDevices", currentDevices, currentDevices.Count); //
             }
 
             await base.OnConnectedAsync();
@@ -51,7 +50,7 @@ namespace VinhKhanhTour.CMS // Hoặc VinhKhanhTour.CMS.Hubs tùy bạn đang đ
         {
             if (OnlineDevices.TryRemove(Context.ConnectionId, out var removedDevice))
             {
-                await Clients.All.SendAsync("DeviceDisconnected", removedDevice.DeviceId, OnlineDevices.Count);
+                await Clients.All.SendAsync("DeviceDisconnected", removedDevice.DeviceId, OnlineDevices.Count); //
                 // Giảm mật độ trên trạm map
                 await BroadcastHeatmap();
             }

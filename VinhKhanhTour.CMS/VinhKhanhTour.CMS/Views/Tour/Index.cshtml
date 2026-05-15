@@ -1,4 +1,4 @@
-﻿@model IEnumerable<VinhKhanhTour.CMS.Models.Tour>
+@model IEnumerable<VinhKhanhTour.CMS.Models.Tour>
 @{
     ViewData["Title"] = "Tour Management";
 }
@@ -10,6 +10,17 @@
     </a>
 </div>
 
+@* <div class="row mb-4">
+    <div class="col-md-4">
+        <div class="card shadow-sm border-0 border-start border-4 border-primary" style="border-radius: 10px;">
+            <div class="card-body">
+                <p class="text-muted mb-1 fw-bold">Tổng Số Tour Hệ Thống</p>
+                <h3 class="fw-bold text-primary mb-0">@Model.Count() <span class="fs-6 text-muted fw-normal">tour</span></h3>
+            </div>
+        </div>
+    </div>
+</div> *@
+
 <div class="card shadow-sm border-0" style="border-radius: 10px;">
     <div class="card-body p-4">
         <div class="table-responsive">
@@ -19,6 +30,7 @@
                         <th class="border-0">ID</th>
                         <th class="border-0">Tên Tour</th>
                         <th class="border-0">Hình Ảnh</th>
+                        <th class="border-0">Số Điểm Đến</th>
                         <th class="border-0">DS Quán (PoiIds)</th>
                         <th class="border-0 text-end">Hành Động</th>
                     </tr>
@@ -26,7 +38,7 @@
                 <tbody class="border-top-0">
                     @if (!Model.Any())
                     {
-                        <tr><td colspan="5" class="text-center text-muted py-4">Chưa có dữ liệu.</td></tr>
+                        <tr><td colspan="6" class="text-center text-muted py-4">Chưa có dữ liệu.</td></tr>
                     }
                     @foreach (var item in Model)
                     {
@@ -39,6 +51,7 @@
                                     <img src="~/images/tours/@item.CoverImageUrl" alt="Cover" style="width:60px; height:60px; object-fit:cover; border-radius:8px;" />
                                 }
                             </td>
+                            <td><span class="badge bg-primary fs-6">@item.GetPoiCount()</span></td>
                             <td><span class="badge bg-light text-dark border">@item.PoiIds</span></td>
                             <td class="text-end">
                                 <a asp-action="Details" asp-route-id="@item.Id" class="btn btn-sm btn-light text-info shadow-sm me-1"><i class="bi bi-eye"></i></a>

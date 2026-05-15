@@ -1,4 +1,4 @@
-﻿using System.ComponentModel.DataAnnotations;
+using System.ComponentModel.DataAnnotations;
 
 namespace VinhKhanhTour.CMS.Models
 {
@@ -18,5 +18,11 @@ namespace VinhKhanhTour.CMS.Models
 
         [Required]
         public string CoverImageUrl { get; set; }
+
+        public int GetPoiCount()
+        {
+            if (string.IsNullOrWhiteSpace(PoiIds)) return 0;
+            return PoiIds.Split(',', System.StringSplitOptions.RemoveEmptyEntries).Length;
+        }
     }
 }

@@ -1,6 +1,10 @@
 ﻿@model VinhKhanhTour.CMS.Models.Tour
 @{
     ViewData["Title"] = "Edit Tour";
+    var selectedPoiIds = (Model.PoiIds ?? "")
+        .Split(',', System.StringSplitOptions.RemoveEmptyEntries)
+        .Select(id => id.Trim())
+        .ToHashSet();
 }
 <div class="d-flex align-items-center mb-4">
     <a asp-action="Index" class="btn btn-light text-muted me-3 shadow-sm" style="border-radius: 8px;"><i class="bi bi-arrow-left"></i> Back</a>
@@ -17,10 +21,35 @@
                     <label asp-for="TourName" class="form-label text-muted fw-bold">Tên Tour</label>
                     <input asp-for="TourName" class="form-control bg-light border-0" required />
                 </div>
-                <div class="col-md-6 mb-3">
-                    <label asp-for="PoiIds" class="form-label text-muted fw-bold">ID các quán (cách nhau dấu phẩy)</label>
-                    <input asp-for="PoiIds" class="form-control bg-light border-0" required />
+                <div class="col-12 mb-3">
+                    <label class="form-label text-muted fw-bold">Chọn các quán ăn trong Tour này:</label>
+                    <div class="bg-light p-3 rounded" style="max-height: 200px; overflow-y: auto;">
+                        @foreach (var poi in (List<VinhKhanhTour.CMS.Models.Poi>)ViewBag.PoiList)
+                        {
+                            var poiId = poi.Id.ToString();
+                            <div class="form-check">
+                                <input class="form-check-input poi-checkbox" type="checkbox" value="@poi.Id" id="poi_@poi.Id" checked="@selectedPoiIds.Contains(poiId)">
+                                <label class="form-check-label" for="poi_@poi.Id">
+                                    <strong>#@poi.Id</strong> - @poi.Name
+                                </label>
+                            </div>
+                        }
+                    </div>
+                    <input type="hidden" asp-for="PoiIds" id="FinalPoiIds" />
                 </div>
+                <script>
+                    function updateSelectedPoiIds() {
+                        let selectedIds = Array.from(document.querySelectorAll('.poi-checkbox:checked'))
+                                               .map(c => c.value)
+                                               .join(',');
+                        document.getElementById('FinalPoiIds').value = selectedIds;
+                    }
+
+                    document.querySelectorAll('.poi-checkbox').forEach(cb => {
+                        cb.addEventListener('change', updateSelectedPoiIds);
+                    });
+                    updateSelectedPoiIds();
+                </script>
                 <div class="col-12 mb-3">
                     <label asp-for="Description" class="form-label text-muted fw-bold">Mô tả Tour</label>
                     <textarea asp-for="Description" class="form-control bg-light border-0" rows="3" required></textarea>
