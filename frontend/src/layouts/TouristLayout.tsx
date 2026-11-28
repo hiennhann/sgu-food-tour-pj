@@ -20,10 +20,12 @@ import { useTouristRealtime } from "@/hooks/useTouristRealtime";
 import {
   ensurePoiFullyLocalized,
   LANGUAGE_OPTIONS,
+  localizeZone,
   UI_DICT,
 } from "@/i18n/translations";
 import { normalizeVietnamese } from "@/lib/geo";
 import { useAudioStore } from "@/stores/useAudioStore";
+import { useAdminStore } from "@/stores/useAdminStore";
 import { useTouristStore } from "@/stores/useTouristStore";
 import type { PoiLocalized, SupportedLanguage, ZoneItem } from "@/types/domain";
 
@@ -70,6 +72,11 @@ export default function TouristLayout() {
 
   const t = UI_DICT[lang];
 
+  // Leaving /admin to Tourist WebApp invalidates any previous Admin tab session
+  useEffect(() => {
+    useAdminStore.getState().logout();
+  }, []);
+
   // Connect live WebSocket for Heatmap & Instant VIP Unlock
   useTouristRealtime();
 
@@ -83,7 +90,7 @@ export default function TouristLayout() {
   useEffect(() => {
     const qZone = searchParams.get("zone")?.trim().toLowerCase();
     if (qZone && qZone !== activeZoneSlug) {
-      setActiveZoneSlug(qZone);
+      setActiveZoneSlug(qZone, { reopenWelcomeOnChange: true });
       setActiveTour(null);
     }
 
@@ -160,8 +167,8 @@ export default function TouristLayout() {
 
   const displayZoneTitle = useMemo(() => {
     if (!activeZone) return t.zoneSubtitle;
-    if (lang === "vi") return `${activeZone.province} • ${activeZone.name_vi}`;
-    return `${activeZone.province} • ${activeZone.name_en || activeZone.name_vi}`;
+    const zLoc = localizeZone(activeZone, lang);
+    return `${zLoc.province} • ${zLoc.name}`;
   }, [activeZone, lang, t.zoneSubtitle]);
 
   const filteredZones = useMemo(() => {
@@ -450,7 +457,7 @@ export default function TouristLayout() {
       </nav>
 
       {/* Modals */}
-      <QrWelcomeModal />
+      <QrWelcomeModal activeZone={activeZone} />
       <VipPaywallModal />
     </div>
   );

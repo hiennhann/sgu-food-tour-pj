@@ -154,3 +154,42 @@
 - **Tinh chỉnh bổ sung trên `feat/admin-cms-ui` theo phản hồi thực tế:**
   - Tối ưu khung bản đồ `MapLibre` (`ResizeObserver` + bọc lớp cố định) và làm gọn trang **Giám sát Trực tiếp (`/admin`)** vừa khít 1 màn hình, nạp sẵn toàn bộ điểm POI để tự động căn khung (`fitBounds`) ngay khi chọn Zone.
   - Hợp nhất trang **Báo cáo & Nhật ký (`/admin/logs`)** gồm 3 chế độ: **Biểu đồ Lượt khách** (Top POI thanh ngang hiển thị trọn tên, Cơ cấu 5 ngôn ngữ, So sánh Zone, Xu hướng theo *Ngày / Tuần / Tháng / Năm*), **Báo cáo Doanh thu** (`/api/v1/logs/revenue` ước tính toàn quốc từ phiên VIP × `49.000 ₫` theo *Ngày / Tuần / Tháng / Năm*, tách rõ VietQR & Voucher) và **Nhật ký Chi tiết**, hỗ trợ xuất CSV chuẩn tiếng Việt (UTF-8 BOM) cho Excel.
+
+
+---
+
+## [2026-11-28] Giai đoạn 6 — Tối ưu Đóng gói, Kiểm thử Tích hợp 4 Containers & Hoàn thiện Tài liệu (`feat/final-polish-docs`)
+
+- **Nhánh thực hiện:** `feat/final-polish-docs` (tách từ `develop` - `563edf2` sau khi đã gộp `feat/admin-cms-ui`).
+- **Phạm vi công việc đã thực hiện:**
+  1. **Tự động hóa Khởi chạy 1-Lệnh Docker Compose:**
+     - Nâng cấp `backend/Dockerfile` tự động thực thi `alembic upgrade head && python -m app.db.seed && uvicorn ...` ngay khi khởi động container, đảm bảo bất kỳ máy nào clone dự án mới chỉ cần chạy duy nhất lệnh `docker compose up -d --build` là lên đủ cấu trúc bảng và dữ liệu mẫu mà không dùng `create_all()`.
+     - Tinh chỉnh `docker-compose.yml` (`env_file` với `required: false`) giúp hệ thống tự chạy mượt ngay cả khi chưa kịp tạo file `.env`.
+  2. **Tối ưu Hiệu năng Đóng gói Frontend (`frontend/vite.config.ts`):**
+     - Phân tách gói độc lập (`manualChunks`) cho `maplibre`, `charts` (`recharts`), `ui` (`lucide-react`, `qrcode.react`, `axios`, `zustand`) và `vendor` (`react`, `react-router-dom`, `@tanstack/react-query`), giúp bản build production sạch hoàn toàn không còn cảnh báo kích thước gói.
+  3. **Viết mới toàn diện Tài liệu Kỹ thuật `README.md`:**
+     - Bổ sung sơ đồ kiến trúc tổng thể **VNGUIDE v2.0**, bảng công nghệ, hướng dẫn chạy 1 lệnh Docker, bảng cổng truy cập & tài khoản mẫu (`admin` / `admin123`, Voucher `VINHKHANH-VIP-2026`), giải thích chi tiết 4 loại mã QR, thuật toán Geofence Radar + AI TTS, cơ chế Dùng thử 24h / Mở khóa VIP WebSocket, sổ tay lệnh **Alembic Migration** và cây thư mục Monorepo.
+- **Kết quả kiểm tra nghiệm thu:**
+  - `docker compose ps`: Cả 4 containers (`vkt_db`, `vkt_adminer`, `vkt_backend`, `vkt_frontend`) đều hoạt động ổn định (`Up` / `healthy`).
+  - `docker compose exec -T frontend npm run build`: Biên dịch `tsc -b && vite build` thành công **0 lỗi, 0 cảnh báo**.
+  - Kiểm thử tích hợp toàn trình (`ALL_4_CONTAINERS_FINAL_INTEGRATION_PASSED`): Xác nhận kết nối PostgreSQL 17, Adminer (`:8080`), Swagger (`:8000/docs`), các API Đa khu vực / Báo cáo Lượt khách / Báo cáo Doanh thu và toàn bộ định tuyến WebApp & Admin (`:5173`).
+- **Trạng thái bàn giao:**
+  - Chưa thực hiện `git commit` trên nhánh cuối `feat/final-polish-docs` theo đúng quy tắc. Sẵn sàng chờ người dùng duyệt lần cuối để gộp vào `develop` và phát hành sang `main`.
+
+- **Gia cố Bảo mật Phiên Quản trị Admin (`/admin` & `/admin/login`):**
+  - Chuyển hoàn toàn từ `localStorage` sang phiên theo Tab (`sessionStorage`) kết hợp xác thực thực tế `GET /api/v1/auth/me` mỗi lần vào `/admin` và chống khôi phục BFCache (`pageshow`).
+  - Xóa sẵn tài khoản/mật khẩu mẫu trên ô nhập `/admin/login`; bất kỳ thao tác đóng tab, tắt trình duyệt, mở tab mới gõ `/admin`, vào `/admin/login` hoặc rời khỏi vùng `/admin` sang trang khác quay lại đều hủy phiên ngay và bắt buộc đăng nhập lại (chỉ giữ phiên khi bấm F5 làm mới tại chỗ trong lúc làm việc).
+
+- **Cá nhân hóa Bảng Chào Mừng theo Khu Vực Quét QR (`QrWelcomeModal.tsx`):**
+  - Tự động hiển thị lời chào mừng, Tỉnh/Thành và mô tả đúng theo từng Khu vực (`/?zone=<slug>`) mà du khách vừa quét (hỗ trợ đầy đủ 5 ngôn ngữ `VI`, `EN`, `KO`, `ZH`, `JA`).
+  - Cố định nhãn chọn ngôn ngữ bằng Tiếng Anh quốc tế (`Display & Audio Language:`) kèm tên bản địa trên từng nút ngôn ngữ để khách nước ngoài dễ dàng nhận biết và chuyển đổi ngay từ màn hình đầu tiên.
+
+- **Hiển thị Chủ quyền Biển Đảo Việt Nam trên toàn bộ Bản đồ (`vietnamMap.ts`):**
+  - Tích hợp lớp bản đồ chủ quyền lên tất cả các màn hình `MapLibre` (`AdminDashboardPage`, `AdminZonesPage`, `AdminPoisPage`, `RadarMapPage`): tự động lọc bỏ các nhãn tiếng nước ngoài sai lệch trên nền bản đồ quốc tế và hiển thị rõ ràng **`BIỂN ĐÔNG`**, **`QĐ. HOÀNG SA (VIỆT NAM) — TP. Đà Nẵng`** và **`QĐ. TRƯỜNG SA (VIỆT NAM) — Tỉnh Khánh Hòa`** (kèm vùng quần đảo và tọa độ các đảo chính), đồng thời mở rộng khung nhìn Toàn quốc (`VIETNAM_FULL_BOUNDS`) ôm trọn đất liền và hai quần đảo.
+
+
+---
+
+## [2026-11-28] Hoàn tất Phát hành `VNGUIDE v2.0` (`feat/final-polish-docs` → `develop` → `main`)
+
+- **Trạng thái hoàn thành:** Toàn bộ 6 giai đoạn tái cấu trúc từ hệ thống C#/.NET cũ (`legacy-v1`) sang nền tảng **VNGUIDE v2.0** (Docker Compose 4 services, FastAPI + SQLAlchemy 2.0 + Alembic Migration, WebSocket Realtime, AI Neural TTS `edge-tts`, Đa ngôn ngữ, Đa khu vực toàn quốc kèm Hoàng Sa – Trường Sa) đã được nghiệm thu, gộp tuần tự vào `develop` và phát hành sang nhánh chính `main`.

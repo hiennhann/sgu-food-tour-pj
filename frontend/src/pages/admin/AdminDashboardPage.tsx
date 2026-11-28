@@ -7,18 +7,15 @@ import { AdminApi } from "@/api/client";
 import ZoneSelectCombobox from "@/components/admin/ZoneSelectCombobox";
 import type { AdminOutletContext } from "@/layouts/AdminLayout";
 import { createGeoJsonCircle } from "@/lib/geo";
+import { mountVietnamSovereignty, VIETNAM_FULL_BOUNDS } from "@/lib/vietnamMap";
 import { useAdminStore } from "@/stores/useAdminStore";
 import type { PoiAdminItem } from "@/types/domain";
 
 const VOYAGER_LIGHT_STYLE =
   "https://basemaps.cartocdn.com/gl/voyager-gl-style/style.json";
 
-const VIETNAM_CENTER: [number, number] = [106.2, 16.0];
-const VIETNAM_ZOOM = 4.8;
-const VIETNAM_BOUNDS: [[number, number], [number, number]] = [
-  [102.1, 8.5],
-  [109.6, 23.4],
-];
+const VIETNAM_CENTER: [number, number] = [108.8, 15.6];
+const VIETNAM_ZOOM = 4.6;
 const EMPTY_POIS: PoiAdminItem[] = [];
 
 export default function AdminDashboardPage() {
@@ -109,7 +106,11 @@ export default function AdminDashboardPage() {
     });
     resizeObserver.observe(container);
 
+    let cleanupSovereignty: (() => void) | null = null;
+
     map.on("load", () => {
+      cleanupSovereignty = mountVietnamSovereignty(map);
+
       map.addSource("monitor-corridor", {
         type: "geojson",
         data: { type: "FeatureCollection", features: [] },
@@ -221,6 +222,7 @@ export default function AdminDashboardPage() {
     mapRef.current = map;
 
     return () => {
+      cleanupSovereignty?.();
       resizeObserver.disconnect();
       markersRef.current.forEach((m) => m.remove());
       markersRef.current = [];
@@ -238,9 +240,9 @@ export default function AdminDashboardPage() {
     const raf = window.requestAnimationFrame(() => {
       map.resize();
       if (isAll) {
-        map.fitBounds(VIETNAM_BOUNDS, {
-          padding: { top: 32, bottom: 28, left: 32, right: 32 },
-          maxZoom: 6.0,
+        map.fitBounds(VIETNAM_FULL_BOUNDS, {
+          padding: { top: 28, bottom: 24, left: 26, right: 26 },
+          maxZoom: 5.6,
           duration: 750,
         });
       } else if (selectedZone) {

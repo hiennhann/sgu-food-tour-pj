@@ -9,6 +9,7 @@ import {
   ExternalLink,
   Globe2,
   Languages,
+  Loader2,
   LogOut,
   MapPin,
   Menu,
@@ -42,12 +43,59 @@ export default function AdminLayout() {
 
   const token = useAdminStore((s) => s.token);
   const admin = useAdminStore((s) => s.admin);
+  const setAuth = useAdminStore((s) => s.setAuth);
   const manageZoneId = useAdminStore((s) => s.manageZoneId);
   const setManageZoneId = useAdminStore((s) => s.setManageZoneId);
   const wsConnected = useAdminStore((s) => s.wsConnected);
   const logout = useAdminStore((s) => s.logout);
 
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [authVerified, setAuthVerified] = useState(false);
+
+  // Verify token signature & validity with Backend /auth/me on every AdminLayout entry/refresh
+  useEffect(() => {
+    if (!token) {
+      setAuthVerified(false);
+      return;
+    }
+    let cancelled = false;
+    AdminApi.getMe()
+      .then((me) => {
+        if (!cancelled) {
+          setAuth(token, me);
+          setAuthVerified(true);
+        }
+      })
+      .catch(() => {
+        if (!cancelled) {
+          logout();
+          navigate("/admin/login", { replace: true });
+        }
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [token, setAuth, logout, navigate]);
+
+  // Automatically invalidate Admin session when navigating out of /admin area + guard BFCache Back button
+  useEffect(() => {
+    const onPageShow = () => {
+      if (!sessionStorage.getItem("vnguide_admin_session_token")) {
+        useAdminStore.getState().logout();
+        navigate("/admin/login", { replace: true });
+      }
+    };
+    window.addEventListener("pageshow", onPageShow);
+
+    return () => {
+      window.removeEventListener("pageshow", onPageShow);
+      const nextPath = window.location.pathname;
+      if (!nextPath.startsWith("/admin") || nextPath === "/admin/login") {
+        useAdminStore.getState().logout();
+      }
+    };
+  }, [navigate]);
 
   // Connect Admin Realtime WebSocket Hub
   useAdminRealtime();
@@ -55,7 +103,7 @@ export default function AdminLayout() {
   const { data: zones = [], refetch: refetchZones } = useQuery({
     queryKey: ["admin-zones"],
     queryFn: () => AdminApi.listZones(true),
-    enabled: Boolean(token),
+    enabled: Boolean(token && authVerified),
   });
 
   useEffect(() => {
@@ -68,6 +116,15 @@ export default function AdminLayout() {
 
   if (!token) {
     return <Navigate to="/admin/login" replace />;
+  }
+
+  if (!authVerified) {
+    return (
+      <div className="min-h-dvh w-full bg-[#F8FAFC] flex flex-col items-center justify-center gap-2 text-xs text-slate-500">
+        <Loader2 className="w-5 h-5 animate-spin text-[#1D4ED8]" />
+        <span>Đang xác thực phiên quản trị...</span>
+      </div>
+    );
   }
 
   const isNavActive = (itemPath: string, exact?: boolean) => {

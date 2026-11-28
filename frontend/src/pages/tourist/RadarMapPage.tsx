@@ -16,6 +16,7 @@ import {
 import type { TouristOutletContext } from "@/layouts/TouristLayout";
 import { localizeTour, UI_DICT } from "@/i18n/translations";
 import { createGeoJsonCircle } from "@/lib/geo";
+import { mountVietnamSovereignty } from "@/lib/vietnamMap";
 import { useAudioStore } from "@/stores/useAudioStore";
 import { useTouristStore } from "@/stores/useTouristStore";
 import type { PoiLocalized } from "@/types/domain";
@@ -108,7 +109,11 @@ export default function RadarMapPage() {
 
     map.addControl(new maplibregl.AttributionControl({ compact: true }), "bottom-right");
 
+    let cleanupSovereignty: (() => void) | null = null;
+
     map.on("load", () => {
+      cleanupSovereignty = mountVietnamSovereignty(map);
+
       // 1. Highlighted Cobalt Tour Corridor Source & Layers
       map.addSource("tour-corridor", {
         type: "geojson",
@@ -235,6 +240,7 @@ export default function RadarMapPage() {
     mapRef.current = map;
 
     return () => {
+      cleanupSovereignty?.();
       poiMarkersRef.current.forEach((m) => m.remove());
       poiMarkersRef.current.clear();
       userMarkerRef.current?.remove();
