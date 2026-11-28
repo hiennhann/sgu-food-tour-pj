@@ -74,3 +74,23 @@
   - Kiểm thử tự động toàn trình (`ALL_PHASE2_API_CHECKS_PASSED`): Xác thực JWT (401/200), lấy POI đa ngôn ngữ (`vi`, `ko`), tìm kiếm không dấu (`oc oanh`), thêm/sửa/xóa POI, kiểm tra phân quyền `TRIAL` → đổi Voucher lên `VIP` → thu hồi/cấp lại, upload ảnh chuyển `.webp`, và thống kê logs.
 - **Trạng thái bàn giao:**
   - Chưa thực hiện `git commit` hay `git push` trên nhánh `feat/db-migrations-core-api`. Chờ người dùng kiểm tra trên Adminer (`:8080`) / Swagger (`:8000/docs`) và phê duyệt.
+
+---
+
+## [2026-11-28] Giai đoạn 3 — WebSocket Realtime Hub, Dịch tự động & Giọng đọc AI (`feat/realtime-and-tts`)
+
+- **Nhánh thực hiện:** `feat/realtime-and-tts` (tách từ `develop` sau khi đã gộp `feat/db-migrations-core-api` - `ec55e76`).
+- **Phạm vi công việc đã thực hiện:**
+  1. Xây dựng **WebSocket Realtime Hub** (`backend/app/ws/manager.py`, `backend/app/ws/routes.py`) và REST snapshot (`backend/app/api/v1/realtime.py`):
+     - Kênh Du khách `/ws/tourist?device_id=...&lang=...`: Theo dõi phiên online, nhận cập nhật tọa độ GPS & quán đang đứng (`location_update`), phát sóng dữ liệu **Heatmap** chuẩn hóa (gồm cả `poi_crowds` đếm mật độ theo quán và `gps_points` tọa độ thực).
+     - Kênh Quản trị `/ws/admin?token=<jwt>`: Xác thực JWT ngay khi bắt tay, đồng bộ trực tiếp danh sách thiết bị đang hoạt động (`live_sync`) và Heatmap.
+     - Kênh **Mở khóa VIP tức thời (`vip_status_changed`)**: Tích hợp trực tiếp vào `devices.py` để ngay khi Admin bấm Duyệt/Thu hồi hoặc khách quét mã Voucher VIP, tín hiệu được đẩy tức thì xuống trình duyệt điện thoại của khách.
+  2. Bổ sung API tạo thông tin thanh toán **VietQR động** (`GET /api/v1/devices/{device_id}/paywall-info`) cấu hình linh hoạt qua `.env`.
+  3. Xây dựng dịch vụ **Dịch tự động đa ngôn ngữ** (`backend/app/services/translator_service.py` dùng `deep-translator` chạy bất đồng bộ) cùng 2 API cho Admin: `/api/v1/translations/preview` và `/api/v1/translations/auto-translate`.
+  4. Xây dựng dịch vụ **Giọng đọc AI Neural TTS** (`backend/app/services/tts_service.py` dùng `edge-tts`) hỗ trợ giọng đọc tự nhiên cho `vi`, `en`, `ko`, `zh`, `ja`, `fr`:
+     - API Admin `/api/v1/audios/generate-tts`: Tạo hàng loạt file `.mp3` đa ngôn ngữ và lưu vào bảng `audio_tracks`.
+     - API Du khách `/api/v1/audios/ensure/{poi_id}`: Tự động kiểm tra quyền Dùng thử 24h / VIP, trả về file `.mp3` đã cache hoặc sinh mới tức thời để phát ổn định trên mọi trình duyệt di động khi quét QR.
+- **Kết quả kiểm tra nghiệm thu:**
+  - Kiểm thử tự động toàn trình (`ALL_PHASE3_CHECKS_PASSED`): Kết nối đồng thời Admin WS & Tourist WS, gửi vị trí cập nhật Heatmap hai chiều, Admin duyệt VIP bắn sự kiện `vip_status_changed` tức thời sang Tourist WS, dịch tự động Việt → Anh, và sinh + tải thành công file âm thanh `.mp3` đa ngôn ngữ (`vi`, `en`).
+- **Trạng thái bàn giao:**
+  - Chưa thực hiện `git commit` hay `git push` trên nhánh `feat/realtime-and-tts`. Chờ người dùng kiểm tra và phê duyệt.

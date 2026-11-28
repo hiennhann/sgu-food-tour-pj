@@ -15,6 +15,11 @@ class Settings(BaseSettings):
 
     CORS_ORIGINS: str = "http://localhost:5173,http://127.0.0.1:5173"
 
+    VIETQR_BANK_BIN: str = "970418"
+    VIETQR_ACCOUNT_NO: str = "1890609952"
+    VIETQR_ACCOUNT_NAME: str = "VINH KHANH FOOD TOUR"
+    VIP_PRICE_VND: int = 49000
+
     @property
     def cors_origin_list(self) -> List[str]:
         return [origin.strip() for origin in self.CORS_ORIGINS.split(",") if origin.strip()]

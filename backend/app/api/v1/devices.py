@@ -1,11 +1,13 @@
 from datetime import datetime, timedelta, timezone
 from typing import List
+from urllib.parse import quote
 
 from fastapi import APIRouter, Depends, HTTPException, Request, status
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.api.deps import get_current_admin
+from app.core.config import settings
 from app.core.security import create_access_token
 from app.db.session import get_db
 from app.models.entities import Admin, DeviceSession, UsageLog, VipVoucher
@@ -14,10 +16,12 @@ from app.schemas.dto import (
     DeviceAccessStatusOut,
     DeviceCheckRequest,
     DeviceSessionAdminOut,
+    PaywallInfoOut,
     RedeemVoucherRequest,
     VipVoucherCreate,
     VipVoucherOut,
 )
+from app.ws.manager import ws_manager
 
 router = APIRouter(prefix="/devices", tags=["devices"])
 
@@ -133,7 +137,50 @@ async def redeem_vip_voucher(
 
     await db.commit()
     await db.refresh(session)
-    return _build_device_status(session)
+    status_out = _build_device_status(session)
+    await ws_manager.notify_device_vip_changed(device_id, status_out.model_dump(mode="json"))
+    return status_out
+
+
+@router.get("/{device_id}/paywall-info", response_model=PaywallInfoOut)
+async def get_device_paywall_info(
+    device_id: str,
+    db: AsyncSession = Depends(get_db),
+):
+    clean_id = device_id.strip()
+    result = await db.execute(select(DeviceSession).where(DeviceSession.device_id == clean_id))
+    session = result.scalar_one_or_none()
+    if not session:
+        now = datetime.now(timezone.utc)
+        session = DeviceSession(
+            device_id=clean_id,
+            first_seen_at=now,
+            trial_expires_at=now + timedelta(hours=TRIAL_DURATION_HOURS),
+            is_vip=False,
+        )
+        db.add(session)
+        await db.commit()
+        await db.refresh(session)
+
+    short_tag = clean_id[-8:].upper() if len(clean_id) >= 8 else clean_id.upper()
+    transfer_content = f"VKT {short_tag}"
+    vietqr_url = (
+        f"https://img.vietqr.io/image/{settings.VIETQR_BANK_BIN}-{settings.VIETQR_ACCOUNT_NO}-compact2.png"
+        f"?amount={settings.VIP_PRICE_VND}"
+        f"&addInfo={quote(transfer_content)}"
+        f"&accountName={quote(settings.VIETQR_ACCOUNT_NAME)}"
+    )
+
+    return PaywallInfoOut(
+        device_id=clean_id,
+        bank_bin=settings.VIETQR_BANK_BIN,
+        account_no=settings.VIETQR_ACCOUNT_NO,
+        account_name=settings.VIETQR_ACCOUNT_NAME,
+        amount_vnd=settings.VIP_PRICE_VND,
+        transfer_content=transfer_content,
+        vietqr_image_url=vietqr_url,
+        access=_build_device_status(session),
+    )
 
 
 @router.get("", response_model=List[DeviceSessionAdminOut])
@@ -164,6 +211,9 @@ async def approve_device_vip(
     session.payment_note = payload.payment_note
     await db.commit()
     await db.refresh(session)
+
+    status_out = _build_device_status(session)
+    await ws_manager.notify_device_vip_changed(device_id, status_out.model_dump(mode="json"))
     return session
 
 
@@ -182,6 +232,9 @@ async def revoke_device_vip(
     session.payment_note = f"Đã thu hồi quyền VIP lúc {datetime.now(timezone.utc):%Y-%m-%d %H:%M} UTC"
     await db.commit()
     await db.refresh(session)
+
+    status_out = _build_device_status(session)
+    await ws_manager.notify_device_vip_changed(device_id, status_out.model_dump(mode="json"))
     return session
 
 
