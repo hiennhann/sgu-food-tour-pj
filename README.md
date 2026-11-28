@@ -62,3 +62,17 @@ Frontend mặc định gọi backend tại `localhost:8000`. Nếu đổi địa
 - **Quét QR bằng điện thoại không mở được trang:** không in mã QR với địa chỉ `localhost`. Đổi sang tên miền public hoặc địa chỉ IPv4 LAN của máy chạy Docker (cùng mạng Wi-Fi với điện thoại) trong QR Studio và file `.env`.
 - **Tự động quay về trang đăng nhập Admin:** phiên quản trị chỉ có hiệu lực trong tab hiện tại; mở tab mới, đóng trình duyệt hoặc chuyển sang giao diện Du khách rồi quay lại đều yêu cầu đăng nhập lại theo thiết kế bảo mật.
 - **Dữ liệu mẫu:** gồm tài khoản `admin` / `admin123`, 4 khu vực (`vinh-khanh-q4`, `ben-thanh-q1`, `pho-co-hoi-an`, `pho-co-ha-noi`), các điểm thuyết minh 5 ngôn ngữ (`VI`, `EN`, `KO`, `ZH`, `JA`) và mã Voucher `VINHKHANH-VIP-2026`. Khôi phục các mục mẫu bị thiếu bằng `docker compose exec backend python -m app.db.seed`.
+
+## Hạn chế & Hướng phát triển
+
+### Hạn chế hiện tại
+
+- **Đóng gói đang tối ưu cho môi trường cục bộ:** bộ `docker-compose.yml` hiện chạy Frontend qua Vite dev server và Backend một tiến trình `uvicorn --reload`, chưa bọc sẵn Reverse Proxy cấp chứng chỉ `https://` tự động. Khi chưa đưa lên Cloud hoặc chưa mở đường hầm HTTPS (như Cloudflare Tunnel), điện thoại dùng mạng 4G bên ngoài chưa quét được mã QR và trình duyệt di động sẽ chặn quyền định vị GPS trên kết nối `http://` thường.
+- **Lưu trữ tệp trên ổ đĩa container và trạng thái WebSocket đơn tiến trình:** ảnh `.webp` và tệp âm thanh `.mp3` đang lưu trực tiếp tại `backend/uploads/`; danh sách thiết bị trực tuyến giữ trong RAM của một container Backend. Nếu triển khai lên dịch vụ Cloud miễn phí dùng ổ đĩa tạm (ephemeral disk) hoặc chạy nhiều bản sao Backend cùng lúc, tệp tải lên mới sẽ mất khi dựng lại container và dữ liệu Heatmap chưa đồng bộ chéo giữa các bản sao.
+- **Duyệt thanh toán thủ công và doanh thu ước tính rút gọn:** khách chuyển khoản VietQR hiện cần Admin đối chiếu và bấm duyệt tay; báo cáo doanh thu đang tính nhẩm từ số phiên `device_sessions` lên VIP nhân đơn giá cấu hình hiện tại, chưa tách sổ cái hóa đơn riêng giữa mã Voucher bán đoàn theo giá sỉ và mã khuyến mãi tặng `0đ`.
+
+### Hướng phát triển (Đóng gói & Phát hành trong tương lai)
+
+- **Chuẩn hóa đóng gói Production & Phát hành Cloud cố định:** bổ sung `Dockerfile` đa tầng (multi-stage build đóng gói tĩnh Frontend qua Nginx / CDN như Vercel, Cloudflare Pages có sẵn `https://` cố định để mã QR in ra dùng lâu dài), tách cơ sở dữ liệu sang PostgreSQL đám mây (Neon / Supabase) và thiết lập GitHub Actions CI/CD tự động kiểm tra biên dịch, chạy `alembic upgrade head` và phát hành mỗi khi gộp nhánh `main`.
+- **Tách tầng lưu trữ Media & Đồng bộ Realtime phân tán:** chuyển toàn bộ ảnh điểm đến và tệp `.mp3` thuyết minh sang Object Storage (Cloudflare R2 / Cloudinary / S3) để giữ dữ liệu bền vững độc lập với vòng đời container; tích hợp Redis Pub/Sub làm trung gian cho WebSocket khi mở rộng quy mô nhiều khu du lịch đông khách cùng lúc.
+- **Đóng gói PWA hỗ trợ ngoại tuyến & Tự động hóa cổng thanh toán:** nâng cấp WebApp Du khách thành Progressive Web App (lưu đệm trước bản đồ khu vực và gói âm thanh `.mp3` của hành trình đang chọn để vẫn tự phát thuyết minh khi vào hẻm sâu hoặc mất sóng 4G); tích hợp webhook ngân hàng (SePay / PayOS) kèm bảng sổ cái giao dịch độc lập để tự động kích hoạt VIP ngay khi nhận tiền và hạch toán doanh thu chính xác theo từng Khu vực (Zone).
