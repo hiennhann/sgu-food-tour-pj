@@ -6,6 +6,7 @@ import { Loader2, Plus, Search, Trash2 } from "lucide-react";
 import { AdminApi } from "@/api/client";
 import type { AdminOutletContext } from "@/layouts/AdminLayout";
 import { normalizeVietnamese } from "@/lib/geo";
+import { mountVietnamSovereignty } from "@/lib/vietnamMap";
 import { useAdminStore } from "@/stores/useAdminStore";
 import type { ZoneItem } from "@/types/domain";
 
@@ -101,7 +102,10 @@ export default function AdminZonesPage() {
       .setLngLat([form.center_lng, form.center_lat])
       .addTo(map);
 
+    let cleanupSovereignty: (() => void) | null = null;
+
     map.on("load", () => {
+      cleanupSovereignty = mountVietnamSovereignty(map);
       map.resize();
     });
 
@@ -122,6 +126,7 @@ export default function AdminZonesPage() {
     markerRef.current = marker;
 
     return () => {
+      cleanupSovereignty?.();
       resizeObserver.disconnect();
       marker.remove();
       map.remove();

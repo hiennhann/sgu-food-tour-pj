@@ -1,12 +1,10 @@
 import { create } from "zustand";
-import { ADMIN_TOKEN_STORAGE_KEY } from "@/api/client";
+import { ADMIN_TOKEN_STORAGE_KEY, ADMIN_USER_STORAGE_KEY } from "@/api/client";
 import type { AdminUser, HeatmapPayload, OnlineDeviceItem } from "@/types/domain";
 
-const ADMIN_USER_KEY = "vnguide_admin_user";
-
-function getSavedAdminUser(): AdminUser | null {
+function getSavedSessionAdminUser(): AdminUser | null {
   try {
-    const raw = localStorage.getItem(ADMIN_USER_KEY);
+    const raw = sessionStorage.getItem(ADMIN_USER_STORAGE_KEY);
     return raw ? (JSON.parse(raw) as AdminUser) : null;
   } catch {
     return null;
@@ -36,8 +34,8 @@ interface AdminState {
 }
 
 export const useAdminStore = create<AdminState>((set) => ({
-  token: localStorage.getItem(ADMIN_TOKEN_STORAGE_KEY),
-  admin: getSavedAdminUser(),
+  token: sessionStorage.getItem(ADMIN_TOKEN_STORAGE_KEY),
+  admin: getSavedSessionAdminUser(),
   monitorZoneId: "all",
   manageZoneId: null,
   onlineCount: 0,
@@ -51,14 +49,16 @@ export const useAdminStore = create<AdminState>((set) => ({
   wsConnected: false,
 
   setAuth: (token, admin) => {
-    localStorage.setItem(ADMIN_TOKEN_STORAGE_KEY, token);
-    localStorage.setItem(ADMIN_USER_KEY, JSON.stringify(admin));
+    sessionStorage.setItem(ADMIN_TOKEN_STORAGE_KEY, token);
+    sessionStorage.setItem(ADMIN_USER_STORAGE_KEY, JSON.stringify(admin));
     set({ token, admin });
   },
 
   logout: () => {
-    localStorage.removeItem(ADMIN_TOKEN_STORAGE_KEY);
-    localStorage.removeItem(ADMIN_USER_KEY);
+    sessionStorage.removeItem(ADMIN_TOKEN_STORAGE_KEY);
+    sessionStorage.removeItem(ADMIN_USER_STORAGE_KEY);
+    localStorage.removeItem("vnguide_admin_token");
+    localStorage.removeItem("vnguide_admin_user");
     set({ token: null, admin: null, wsConnected: false });
   },
 

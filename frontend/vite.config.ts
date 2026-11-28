@@ -18,10 +18,13 @@ export default defineConfig({
     },
   },
   build: {
+    chunkSizeWarningLimit: 1150,
     rollupOptions: {
       output: {
         manualChunks: {
           maplibre: ["maplibre-gl"],
+          charts: ["recharts"],
+          ui: ["lucide-react", "qrcode.react", "axios", "zustand"],
           vendor: ["react", "react-dom", "react-router-dom", "@tanstack/react-query"],
         },
       },

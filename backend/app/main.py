@@ -32,7 +32,7 @@ app.include_router(ws_router)
 @app.get("/")
 async def root():
     return {
-        "message": "Vĩnh Khánh Food Tour API v2.0",
+        "message": "VNGUIDE — Nationwide Smart Radar Audio Guide API v2.0",
         "docs": "/docs",
         "health": f"{settings.API_V1_STR}/health",
     }

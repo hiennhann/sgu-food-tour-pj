@@ -1,22 +1,23 @@
-import { FormEvent, useState } from "react";
-import { Navigate, useNavigate } from "react-router-dom";
-import { Loader2 } from "lucide-react";
+import { FormEvent, useEffect, useState } from "react";
+import { useNavigate } from "react-router-dom";
+import { Loader2, Lock } from "lucide-react";
 import { AdminApi } from "@/api/client";
 import { useAdminStore } from "@/stores/useAdminStore";
 
 export default function AdminLoginPage() {
   const navigate = useNavigate();
-  const token = useAdminStore((s) => s.token);
   const setAuth = useAdminStore((s) => s.setAuth);
+  const logout = useAdminStore((s) => s.logout);
 
-  const [username, setUsername] = useState("admin");
-  const [password, setPassword] = useState("admin123");
+  const [username, setUsername] = useState("");
+  const [password, setPassword] = useState("");
   const [loading, setLoading] = useState(false);
   const [errorMsg, setErrorMsg] = useState("");
 
-  if (token) {
-    return <Navigate to="/admin" replace />;
-  }
+  // Accessing /admin/login always clears any previous session and requires fresh authentication
+  useEffect(() => {
+    logout();
+  }, [logout]);
 
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
@@ -29,7 +30,7 @@ export default function AdminLoginPage() {
     } catch (err: unknown) {
       const detail =
         (err as { response?: { data?: { detail?: string } } })?.response?.data?.detail ||
-        "Đăng nhập thất bại. Vui lòng kiểm tra tài khoản hoặc mật khẩu.";
+        "Đăng nhập thất bại. Vui lòng kiểm tra lại tài khoản hoặc mật khẩu.";
       setErrorMsg(detail);
     } finally {
       setLoading(false);
@@ -40,11 +41,14 @@ export default function AdminLoginPage() {
     <div className="min-h-dvh w-full bg-[#F8FAFC] flex items-center justify-center p-6">
       <div className="w-full max-w-sm bg-white border border-slate-200 border-t-4 border-t-[#1D4ED8] rounded-sm p-6 space-y-5 shadow-md">
         <div className="space-y-1">
-          <div className="text-base font-extrabold tracking-wider text-slate-800 leading-none">
-            VNGUIDE
+          <div className="flex items-center justify-between">
+            <div className="text-base font-extrabold tracking-wider text-slate-800 leading-none">
+              VNGUIDE
+            </div>
+            <Lock className="w-4 h-4 text-[#1D4ED8]" />
           </div>
           <div className="text-[11px] font-bold uppercase tracking-widest text-[#1D4ED8]">
-            HỆ THỐNG QUẢN TRỊ ĐA KHU VỰC TOÀN QUỐC
+            XÁC THỰC QUẢN TRỊ HỆ THỐNG
           </div>
         </div>
 
@@ -54,7 +58,7 @@ export default function AdminLoginPage() {
           </div>
         )}
 
-        <form onSubmit={handleSubmit} className="space-y-3.5">
+        <form onSubmit={handleSubmit} autoComplete="off" className="space-y-3.5">
           <div>
             <label className="block text-xs font-semibold text-slate-600 mb-1">
               Tài khoản quản trị
@@ -62,6 +66,9 @@ export default function AdminLoginPage() {
             <input
               type="text"
               required
+              autoFocus
+              autoComplete="off"
+              placeholder="Nhập tên tài khoản..."
               value={username}
               onChange={(e) => setUsername(e.target.value)}
               className="w-full px-3 py-2 rounded-sm border border-slate-300 bg-white text-xs text-slate-800 outline-none focus:border-[#1D4ED8]"
@@ -75,6 +82,8 @@ export default function AdminLoginPage() {
             <input
               type="password"
               required
+              autoComplete="new-password"
+              placeholder="Nhập mật khẩu..."
               value={password}
               onChange={(e) => setPassword(e.target.value)}
               className="w-full px-3 py-2 rounded-sm border border-slate-300 bg-white text-xs text-slate-800 outline-none focus:border-[#1D4ED8]"
@@ -92,9 +101,9 @@ export default function AdminLoginPage() {
         </form>
 
         <div className="pt-2 border-t border-slate-100 flex items-center justify-between text-[11px] text-slate-400">
-          <span>Mặc định: admin / admin123</span>
+          <span>Phiên bảo mật theo Tab</span>
           <a href="/" className="text-[#1D4ED8] font-bold hover:underline">
-            ← Về WebApp
+            ← Về WebApp Du khách
           </a>
         </div>
       </div>

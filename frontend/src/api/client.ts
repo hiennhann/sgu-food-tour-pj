@@ -30,7 +30,16 @@ export const WS_BASE_URL =
   import.meta.env.VITE_WS_BASE_URL ||
   BACKEND_ORIGIN.replace(/^http/, "ws") + "/ws";
 
-export const ADMIN_TOKEN_STORAGE_KEY = "vnguide_admin_token";
+export const ADMIN_TOKEN_STORAGE_KEY = "vnguide_admin_session_token";
+export const ADMIN_USER_STORAGE_KEY = "vnguide_admin_session_user";
+
+// Purge any legacy persistent localStorage admin tokens
+try {
+  localStorage.removeItem("vnguide_admin_token");
+  localStorage.removeItem("vnguide_admin_user");
+} catch {
+  // Ignore storage access errors
+}
 
 export const apiClient = axios.create({
   baseURL: API_BASE_URL,
@@ -43,7 +52,7 @@ export const adminApiClient = axios.create({
 });
 
 adminApiClient.interceptors.request.use((config) => {
-  const token = localStorage.getItem(ADMIN_TOKEN_STORAGE_KEY);
+  const token = sessionStorage.getItem(ADMIN_TOKEN_STORAGE_KEY);
   if (token) {
     config.headers.Authorization = `Bearer ${token}`;
   }
@@ -53,8 +62,13 @@ adminApiClient.interceptors.request.use((config) => {
 adminApiClient.interceptors.response.use(
   (res) => res,
   (err) => {
-    if (err?.response?.status === 401 && window.location.pathname.startsWith("/admin") && window.location.pathname !== "/admin/login") {
-      localStorage.removeItem(ADMIN_TOKEN_STORAGE_KEY);
+    if (
+      err?.response?.status === 401 &&
+      window.location.pathname.startsWith("/admin") &&
+      window.location.pathname !== "/admin/login"
+    ) {
+      sessionStorage.removeItem(ADMIN_TOKEN_STORAGE_KEY);
+      sessionStorage.removeItem(ADMIN_USER_STORAGE_KEY);
       window.location.href = "/admin/login";
     }
     return Promise.reject(err);

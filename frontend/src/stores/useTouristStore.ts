@@ -9,6 +9,7 @@ import type {
 const DEVICE_ID_KEY = "vnguide_device_id";
 const LANG_KEY = "vnguide_lang";
 const WELCOMED_KEY = "vnguide_welcomed";
+const WELCOMED_ZONE_KEY = "vnguide_welcomed_zone";
 const ZONE_SLUG_KEY = "vnguide_zone_slug";
 
 function getOrCreateDeviceId(): string {
@@ -28,11 +29,11 @@ function getOrCreateDeviceId(): string {
 function getInitialLanguage(): SupportedLanguage {
   const saved = localStorage.getItem(LANG_KEY) as SupportedLanguage | null;
   if (saved && ["vi", "en", "ko", "zh", "ja"].includes(saved)) return saved;
-  const nav = (navigator.language || "vi").slice(0, 2).toLowerCase();
+  const nav = (navigator.language || "en").slice(0, 2).toLowerCase();
   if (["vi", "en", "ko", "zh", "ja"].includes(nav)) {
     return nav as SupportedLanguage;
   }
-  return "vi";
+  return "en";
 }
 
 function getInitialZoneSlug(): string {
@@ -43,6 +44,12 @@ function getInitialZoneSlug(): string {
     return fromUrl;
   }
   return localStorage.getItem(ZONE_SLUG_KEY) || "vinh-khanh-q4";
+}
+
+function getInitialWelcomedState(initialZoneSlug: string): boolean {
+  const welcomed = sessionStorage.getItem(WELCOMED_KEY) === "1";
+  const welcomedZone = sessionStorage.getItem(WELCOMED_ZONE_KEY);
+  return welcomed && welcomedZone === initialZoneSlug;
 }
 
 interface TouristState {
@@ -64,8 +71,8 @@ interface TouristState {
   heatmap: HeatmapPayload;
 
   setLang: (lang: SupportedLanguage) => void;
-  setActiveZoneSlug: (slug: string) => void;
-  completeWelcome: () => void;
+  setActiveZoneSlug: (slug: string, options?: { reopenWelcomeOnChange?: boolean }) => void;
+  completeWelcome: (zoneSlug?: string) => void;
   reopenWelcome: () => void;
   setAccessStatus: (status: DeviceAccessStatus) => void;
   setPaywallOpen: (open: boolean) => void;
@@ -81,11 +88,13 @@ interface TouristState {
   setHeatmap: (heatmap: HeatmapPayload) => void;
 }
 
-export const useTouristStore = create<TouristState>((set) => ({
+const initialSlug = getInitialZoneSlug();
+
+export const useTouristStore = create<TouristState>((set, get) => ({
   deviceId: getOrCreateDeviceId(),
   lang: getInitialLanguage(),
-  activeZoneSlug: getInitialZoneSlug(),
-  hasCompletedWelcome: sessionStorage.getItem(WELCOMED_KEY) === "1",
+  activeZoneSlug: initialSlug,
+  hasCompletedWelcome: getInitialWelcomedState(initialSlug),
   accessStatus: null,
   paywallOpen: false,
   vipToastVisible: false,
@@ -109,19 +118,34 @@ export const useTouristStore = create<TouristState>((set) => ({
     set({ lang });
   },
 
-  setActiveZoneSlug: (slug) => {
+  setActiveZoneSlug: (slug, options) => {
     const clean = slug.trim().toLowerCase();
+    const prevSlug = get().activeZoneSlug;
     localStorage.setItem(ZONE_SLUG_KEY, clean);
+
+    if (options?.reopenWelcomeOnChange && clean !== prevSlug) {
+      sessionStorage.removeItem(WELCOMED_KEY);
+      sessionStorage.removeItem(WELCOMED_ZONE_KEY);
+      set({ activeZoneSlug: clean, dwellingPoiId: null, hasCompletedWelcome: false });
+      return;
+    }
+
+    if (get().hasCompletedWelcome) {
+      sessionStorage.setItem(WELCOMED_ZONE_KEY, clean);
+    }
     set({ activeZoneSlug: clean, dwellingPoiId: null });
   },
 
-  completeWelcome: () => {
+  completeWelcome: (zoneSlug) => {
+    const targetSlug = (zoneSlug || get().activeZoneSlug).trim().toLowerCase();
     sessionStorage.setItem(WELCOMED_KEY, "1");
+    sessionStorage.setItem(WELCOMED_ZONE_KEY, targetSlug);
     set({ hasCompletedWelcome: true });
   },
 
   reopenWelcome: () => {
     sessionStorage.removeItem(WELCOMED_KEY);
+    sessionStorage.removeItem(WELCOMED_ZONE_KEY);
     set({ hasCompletedWelcome: false });
   },
 
@@ -135,6 +159,6 @@ export const useTouristStore = create<TouristState>((set) => ({
   setUserCoords: (userCoords) => set({ userCoords }),
   setDwellingPoiId: (dwellingPoiId) => set({ dwellingPoiId }),
   setFocusedPoiId: (focusedPoiId) => set({ focusedPoiId }),
-  setActiveTour: (activeTour) => set({ activeTour }),
+  setActiveTour: (activeTour: TourItem | null) => set({ activeTour }),
   setHeatmap: (heatmap) => set({ heatmap }),
 }));

@@ -7,6 +7,7 @@ import { AdminApi, resolveMediaUrl } from "@/api/client";
 import ZoneSelectCombobox from "@/components/admin/ZoneSelectCombobox";
 import type { AdminOutletContext } from "@/layouts/AdminLayout";
 import { createGeoJsonCircle, normalizeVietnamese } from "@/lib/geo";
+import { mountVietnamSovereignty } from "@/lib/vietnamMap";
 import { useAdminStore } from "@/stores/useAdminStore";
 import type { PoiAdminItem } from "@/types/domain";
 
@@ -151,7 +152,11 @@ export default function AdminPoisPage() {
       setForm((prev) => ({ ...prev, latitude: lat, longitude: lng }));
     });
 
+    let cleanupSovereignty: (() => void) | null = null;
+
     map.on("load", () => {
+      cleanupSovereignty = mountVietnamSovereignty(map);
+
       map.addSource("picker-radius", {
         type: "geojson",
         data: { type: "FeatureCollection", features: [] },
@@ -179,6 +184,7 @@ export default function AdminPoisPage() {
     markerRef.current = marker;
 
     return () => {
+      cleanupSovereignty?.();
       resizeObserver.disconnect();
       marker.remove();
       map.remove();

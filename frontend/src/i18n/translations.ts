@@ -1,4 +1,4 @@
-import type { PoiLocalized, SupportedLanguage, TourItem } from "@/types/domain";
+import type { PoiLocalized, SupportedLanguage, TourItem, ZoneItem } from "@/types/domain";
 
 export const LANGUAGE_OPTIONS: { code: SupportedLanguage; short: string; label: string; speechLang: string }[] = [
   { code: "vi", short: "VI", label: "Tiếng Việt", speechLang: "vi-VN" },
@@ -777,4 +777,136 @@ export function localizeTour(
     },
   };
   return vipMap[lang];
+}
+
+const SEED_ZONE_TRANSLATIONS: Record<
+  string,
+  Partial<
+    Record<
+      SupportedLanguage,
+      { name: string; province: string; description: string }
+    >
+  >
+> = {
+  "vinh-khanh-q4": {
+    ko: {
+      name: "빈칸 야시장 미식 거리 (4군)",
+      province: "호찌민시",
+      description: "사이공 최고의 활기를 자랑하는 야간 해산물 및 패류 전문 미식 거리입니다.",
+    },
+    zh: {
+      name: "永庆夜市美食街 (第四郡)",
+      province: "胡志明市",
+      description: "西贡最具代表性的深夜街头海鲜与螺类美食走廊。",
+    },
+    ja: {
+      name: "ヴィンカイン夜市グルメ通り (4区)",
+      province: "ホーチミン市",
+      description: "サイゴンで最も活気あふれる深夜のシーフード＆貝料理ストリート。",
+    },
+  },
+  "ben-thanh-q1": {
+    ko: {
+      name: "벤탄 시장 & 응우옌후에 보행자 거리",
+      province: "호찌민시",
+      description: "1군 중심부의 역사적 건축 랜드마크와 야간 길거리 미식 구역입니다.",
+    },
+    zh: {
+      name: "滨城市场与阮惠步行街",
+      province: "胡志明市",
+      description: "第一郡核心历史地标建筑与热闹非凡的夜市美食街区。",
+    },
+    ja: {
+      name: "ベンタイン市場＆グエンフエ歩行者天国",
+      province: "ホーチミン市",
+      description: "1区中心部の歴史的ランドマークと活気あるナイト屋台エリア。",
+    },
+  },
+  "pho-co-hoi-an": {
+    ko: {
+      name: "호이안 올드타운 & 내원교 유산 구역",
+      province: "꽝남성",
+      description: "호아이 강변을 따라 등불이 빛나는 유네스코 세계문화유산 고도시입니다.",
+    },
+    zh: {
+      name: "会安古镇与来远桥世界遗产区",
+      province: "广南省",
+      description: "怀江畔灯笼璀璨的联合国教科文组织世界文化遗产古港。",
+    },
+    ja: {
+      name: "ホイアン旧市街＆来遠橋（日本橋）",
+      province: "クアンナム省",
+      description: "ホアイ川沿いにランタンが灯るユネスコ世界遺産の古都。",
+    },
+  },
+  "pho-co-ha-noi": {
+    ko: {
+      name: "하노이 구시가지 36거리 & 따히엔 사거리",
+      province: "하노이",
+      description: "호안끼엠 중심부에 자리한 천년 고도 탕롱의 미식과 고풍스러운 거리입니다.",
+    },
+    zh: {
+      name: "河内三十六古街与谢现街口",
+      province: "河内",
+      description: "还剑湖核心地带传承千年的升龙美食与古街建筑文化。",
+    },
+    ja: {
+      name: "ハノイ旧市街36通り＆ターヒエン通り",
+      province: "ハノイ",
+      description: "ホアンキエム中心部に息づく千年古都タンロンの美食と歴史建築。",
+    },
+  },
+};
+
+export function localizeZone(
+  zone: ZoneItem | null | undefined,
+  lang: SupportedLanguage
+): {
+  name: string;
+  province: string;
+  description: string;
+  welcomeHeading: string;
+} {
+  if (!zone) {
+    return {
+      name: "",
+      province: "VNGUIDE",
+      description: "",
+      welcomeHeading: UI_DICT[lang].welcomeTitle,
+    };
+  }
+
+  let name = zone.name_vi;
+  let province = zone.province;
+  let description = zone.description_vi;
+
+  if (lang === "en") {
+    name = zone.name_en || zone.name_vi;
+    description = zone.description_en || zone.description_vi;
+  } else if (lang !== "vi") {
+    const seeded = SEED_ZONE_TRANSLATIONS[zone.slug]?.[lang];
+    if (seeded) {
+      name = seeded.name;
+      province = seeded.province;
+      description = seeded.description;
+    } else {
+      name = zone.name_en || zone.name_vi;
+      description = zone.description_en || zone.description_vi;
+    }
+  }
+
+  const headingByLang: Record<SupportedLanguage, string> = {
+    vi: `Chào mừng đến với ${name}`,
+    en: `Welcome to ${name}`,
+    ko: `${name}에 오신 것을 환영합니다`,
+    zh: `欢迎来到 ${name}`,
+    ja: `${name} へようこそ`,
+  };
+
+  return {
+    name,
+    province,
+    description,
+    welcomeHeading: headingByLang[lang],
+  };
 }
