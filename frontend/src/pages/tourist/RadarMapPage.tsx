@@ -28,7 +28,11 @@ const GATEWAY_POINT = { latitude: 10.76198, longitude: 106.70178 };
 
 export default function RadarMapPage() {
   const navigate = useNavigate();
-  const { pois, distancesByPoiId } = useOutletContext<TouristOutletContext>();
+  const { activeZone, pois, distancesByPoiId } = useOutletContext<TouristOutletContext>();
+  const zoneCenter: [number, number] = activeZone
+    ? [activeZone.center_lng, activeZone.center_lat]
+    : VINH_KHANH_CENTER;
+  const zoneZoom = activeZone?.default_zoom ?? 16.4;
 
   const lang = useTouristStore((s) => s.lang);
   const deviceId = useTouristStore((s) => s.deviceId);
@@ -465,6 +469,17 @@ export default function RadarMapPage() {
     }
   }, [userCoords, mapReady]);
 
+  // Smoothly fly map whenever Tourist switches Zone
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!map || !mapReady || !activeZone) return;
+    map.flyTo({
+      center: [activeZone.center_lng, activeZone.center_lat],
+      zoom: activeZone.default_zoom || 16.4,
+      duration: 850,
+    });
+  }, [activeZone?.id, mapReady]);
+
   // Handle flying to focusedPoiId when navigated from /explore
   useEffect(() => {
     const map = mapRef.current;
@@ -486,10 +501,13 @@ export default function RadarMapPage() {
     setSimDrawerOpen(false);
 
     if (!poi) {
-      setUserCoords(GATEWAY_POINT);
+      const gw = activeZone
+        ? { latitude: activeZone.center_lat + 0.001, longitude: activeZone.center_lng - 0.001 }
+        : GATEWAY_POINT;
+      setUserCoords(gw);
       mapRef.current?.flyTo({
-        center: [GATEWAY_POINT.longitude, GATEWAY_POINT.latitude],
-        zoom: 16.5,
+        center: [gw.longitude, gw.latitude],
+        zoom: zoneZoom,
         duration: 650,
       });
       return;
@@ -518,7 +536,7 @@ export default function RadarMapPage() {
         duration: 600,
       });
     } else {
-      map.flyTo({ center: VINH_KHANH_CENTER, zoom: 16.4, duration: 600 });
+      map.flyTo({ center: zoneCenter, zoom: zoneZoom, duration: 600 });
     }
   };
 

@@ -1,9 +1,10 @@
 import { useEffect } from "react";
 import { useNavigate, useOutletContext, useParams, useSearchParams } from "react-router-dom";
+import { useQuery } from "@tanstack/react-query";
 import { ExternalLink, Loader2, Pause, Play } from "lucide-react";
-import { resolveMediaUrl } from "@/api/client";
+import { resolveMediaUrl, TouristApi } from "@/api/client";
 import type { TouristOutletContext } from "@/layouts/TouristLayout";
-import { UI_DICT } from "@/i18n/translations";
+import { ensurePoiFullyLocalized, UI_DICT } from "@/i18n/translations";
 import { useAudioStore } from "@/stores/useAudioStore";
 import { useTouristStore } from "@/stores/useTouristStore";
 
@@ -11,10 +12,12 @@ export default function PoiDetailPage() {
   const { id } = useParams<{ id: string }>();
   const [searchParams] = useSearchParams();
   const navigate = useNavigate();
-  const { pois, isLoadingPois } = useOutletContext<TouristOutletContext>();
+  const { zones, pois, isLoadingPois } = useOutletContext<TouristOutletContext>();
 
   const lang = useTouristStore((s) => s.lang);
   const deviceId = useTouristStore((s) => s.deviceId);
+  const activeZoneSlug = useTouristStore((s) => s.activeZoneSlug);
+  const setActiveZoneSlug = useTouristStore((s) => s.setActiveZoneSlug);
   const setPaywallOpen = useTouristStore((s) => s.setPaywallOpen);
 
   const activePoi = useAudioStore((s) => s.activePoi);
@@ -27,7 +30,26 @@ export default function PoiDetailPage() {
   const t = UI_DICT[lang];
   const poiId = Number(id);
   const poiIndex = pois.findIndex((p) => p.id === poiId);
-  const poi = poiIndex >= 0 ? pois[poiIndex] : null;
+  const inZonePoi = poiIndex >= 0 ? pois[poiIndex] : null;
+
+  // Fallback fetch if visitor scanned a table QR belonging to a different Zone
+  const { data: fetchedPoi, isLoading: isFetchingSingle } = useQuery({
+    queryKey: ["tourist-single-poi", poiId, lang],
+    queryFn: () => TouristApi.getPoiById(poiId, lang),
+    enabled: !isLoadingPois && !inZonePoi && Number.isFinite(poiId) && poiId > 0,
+  });
+
+  const poi = inZonePoi || (fetchedPoi ? ensurePoiFullyLocalized(fetchedPoi, lang) : null);
+
+  // Automatically switch activeZoneSlug if scanned POI belongs to another Zone
+  useEffect(() => {
+    if (poi?.zone_id && zones.length > 0) {
+      const targetZone = zones.find((z) => z.id === poi.zone_id);
+      if (targetZone && targetZone.slug !== activeZoneSlug) {
+        setActiveZoneSlug(targetZone.slug);
+      }
+    }
+  }, [poi?.zone_id, zones, activeZoneSlug, setActiveZoneSlug]);
 
   // Support table QR direct entry (?autoplay=1)
   useEffect(() => {
@@ -40,7 +62,7 @@ export default function PoiDetailPage() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [poi?.id]);
 
-  if (isLoadingPois) {
+  if (isLoadingPois || isFetchingSingle) {
     return (
       <div className="flex-1 flex items-center justify-center p-8 text-slate-400">
         <Loader2 className="w-6 h-6 animate-spin text-[#1D4ED8]" />

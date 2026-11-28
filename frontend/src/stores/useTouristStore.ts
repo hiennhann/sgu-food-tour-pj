@@ -9,6 +9,7 @@ import type {
 const DEVICE_ID_KEY = "vnguide_device_id";
 const LANG_KEY = "vnguide_lang";
 const WELCOMED_KEY = "vnguide_welcomed";
+const ZONE_SLUG_KEY = "vnguide_zone_slug";
 
 function getOrCreateDeviceId(): string {
   const existing = localStorage.getItem(DEVICE_ID_KEY);
@@ -34,9 +35,20 @@ function getInitialLanguage(): SupportedLanguage {
   return "vi";
 }
 
+function getInitialZoneSlug(): string {
+  const params = new URLSearchParams(window.location.search);
+  const fromUrl = params.get("zone")?.trim().toLowerCase();
+  if (fromUrl) {
+    localStorage.setItem(ZONE_SLUG_KEY, fromUrl);
+    return fromUrl;
+  }
+  return localStorage.getItem(ZONE_SLUG_KEY) || "vinh-khanh-q4";
+}
+
 interface TouristState {
   deviceId: string;
   lang: SupportedLanguage;
+  activeZoneSlug: string;
   hasCompletedWelcome: boolean;
   accessStatus: DeviceAccessStatus | null;
   paywallOpen: boolean;
@@ -52,6 +64,7 @@ interface TouristState {
   heatmap: HeatmapPayload;
 
   setLang: (lang: SupportedLanguage) => void;
+  setActiveZoneSlug: (slug: string) => void;
   completeWelcome: () => void;
   reopenWelcome: () => void;
   setAccessStatus: (status: DeviceAccessStatus) => void;
@@ -71,6 +84,7 @@ interface TouristState {
 export const useTouristStore = create<TouristState>((set) => ({
   deviceId: getOrCreateDeviceId(),
   lang: getInitialLanguage(),
+  activeZoneSlug: getInitialZoneSlug(),
   hasCompletedWelcome: sessionStorage.getItem(WELCOMED_KEY) === "1",
   accessStatus: null,
   paywallOpen: false,
@@ -93,6 +107,12 @@ export const useTouristStore = create<TouristState>((set) => ({
     localStorage.setItem(LANG_KEY, lang);
     document.documentElement.lang = lang;
     set({ lang });
+  },
+
+  setActiveZoneSlug: (slug) => {
+    const clean = slug.trim().toLowerCase();
+    localStorage.setItem(ZONE_SLUG_KEY, clean);
+    set({ activeZoneSlug: clean, dwellingPoiId: null });
   },
 
   completeWelcome: () => {

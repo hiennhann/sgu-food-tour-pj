@@ -118,3 +118,39 @@
   - Dev server Vite cập nhật HMR trực tiếp tại `http://localhost:5173`.
 - **Trạng thái bàn giao:**
   - Chưa thực hiện `git commit` hay `git push` trên nhánh `feat/tourist-webapp-ui`. Chờ người dùng trải nghiệm thực tế và phê duyệt.
+
+
+---
+
+## [2026-11-28] Giai đoạn 5 — Kiến trúc Đa Khu Vực Toàn Quốc (Multi-Zone) & Hệ Thống Quản Trị `VNGUIDE ADMIN CONSOLE` (`feat/admin-cms-ui`)
+
+- **Nhánh thực hiện:** `feat/admin-cms-ui` (tách từ `develop` - `9138beb`).
+- **Phạm vi công việc đã thực hiện (sau khi duyệt UI Mẫu Admin v3):**
+  1. **Mở rộng CSDL & Backend Đa Khu Vực (Multi-Zone Architecture):**
+     - Bổ sung thực thể `Zone` (`zones`) và khóa ngoại `zone_id` liên kết tới `pois`, `tours` trong `backend/app/models/entities.py` và `backend/app/schemas/dto.py`.
+     - Sinh và chạy **Alembic Migration** `backend/alembic/versions/3e9d85404314_0002_add_zones_table.py` (`alembic upgrade head`) kèm cơ chế tự động gán dữ liệu cũ về Zone mặc định `vinh-khanh-q4`.
+     - Xây dựng router `backend/app/api/v1/zones.py` (CRUD Khu vực toàn quốc kèm thống kê `poi_count`, `tour_count`, `online_count`), mở rộng lọc theo `zone_id` / `zone_slug` cho `/api/v1/pois`, `/api/v1/tours`, `/api/v1/logs`, `/api/v1/logs/stats` và đồng bộ `zone_crowds` thời gian thực trong `backend/app/ws/manager.py` & `backend/app/ws/routes.py`.
+     - Mở rộng `backend/app/db/seed.py` nạp sẵn 4 Khu vực mẫu Bắc – Trung – Nam (`vinh-khanh-q4`, `ben-thanh-q1`, `pho-co-hoi-an`, `pho-co-ha-noi`) kèm các điểm thuyết minh đa ngôn ngữ để kiểm thử chuyển vùng tức thì.
+  2. **Đồng bộ Đa Khu Vực trên WebApp Du khách:**
+     - Cập nhật `TouristLayout.tsx`, `RadarMapPage.tsx`, `TrailsPage.tsx`, `PoiDetailPage.tsx`, `useTouristStore.ts`, `useTouristRealtime.ts` hỗ trợ chuyển đổi Khu vực có tìm kiếm ngay dưới chữ `VNGUIDE`, nhận diện tự động link QR cổng khu vực (`/?zone=<slug>`), link QR hành trình (`/?tour=<id>`) và tự bay bản đồ (`flyTo`) về đúng tâm Zone.
+  3. **Xây dựng trọn bộ `VNGUIDE Admin Console` (`/admin`) chuẩn phong cách Sáng – Vuông vức – Lam Cobalt (`#1D4ED8`, không đen, không cam):**
+     - `ZoneSelectCombobox.tsx`: Combobox Danh sách Khu vực có ô tìm kiếm nhanh Tỉnh/Thành, hỗ trợ hàng chục/hàng trăm điểm tham quan rải rác khắp Việt Nam, dùng thống nhất xuyên suốt toàn bộ các tab quản trị.
+     - `AdminLoginPage.tsx` (`/admin/login`): Đăng nhập quản trị JWT (`admin` / `admin123`).
+     - `AdminDashboardPage.tsx` (`/admin`): Bảng Giám sát Trực tiếp 2 cấp — chế độ **Toàn quốc** (Bản đồ cụm Việt Nam kèm danh sách cuộn mật độ khách theo Zone) và chế độ **Cận cảnh Zone** (Heatmap + Vòng bán kính Geofence + POI), bảng thiết bị WebSocket trực tuyến có nút duyệt VIP nhanh và biểu đồ phân tích `Recharts`.
+     - `AdminZonesPage.tsx` (`/admin/zones`): Quản lý danh sách Khu vực 63 tỉnh thành kèm Bản đồ `MapLibre` click chọn tọa độ tâm & nút nhảy nhanh tới các thành phố du lịch.
+     - `AdminPoisPage.tsx` (`/admin/pois`): CRUD Điểm đến theo từng Zone, nén ảnh `.webp` tự động và **Bản đồ tương tác Click/Kéo chọn tọa độ + xem trực quan vòng bán kính Radar (`radius`)**.
+     - `AdminToursPage.tsx` (`/admin/tours`): Thiết kế lộ trình Tiêu chuẩn / VIP theo từng Zone, sắp xếp thứ tự chuỗi trạm dừng (`01 → 02 → ...`).
+     - `AdminLocalizationPage.tsx` (`/admin/localization`): Dịch tự động 1-chạm sang 4 ngôn ngữ (`EN`, `KO`, `ZH`, `JA`), biên tập kịch bản, sinh hàng loạt file `.mp3` giọng đọc AI Neural (`edge-tts` Nữ/Nam), tải file thu âm phòng thu và nghe thử trực tiếp.
+     - `AdminDevicesPage.tsx` (`/admin/devices`): Đối soát mã chuyển khoản VietQR (`VKT ...`), cấp/thu hồi quyền VIP đẩy tín hiệu mở khóa tức thời qua WebSocket và quản lý mã Voucher VIP.
+     - `AdminQrStudioPage.tsx` (`/admin/qr-studio`): Xuất ảnh PNG in ấn độ nét cao cho đủ 4 loại mã QR (Cổng Khu vực `/?zone=...`, Hành trình `/?tour=...`, Tại bàn `/place/:id?autoplay=1`, Thẻ Voucher `/unlock?code=...`).
+     - `AdminLogsPage.tsx` (`/admin/logs`): Tra cứu lịch sử tương tác lọc theo Khu vực, Hành động và Thiết bị.
+- **Kết quả kiểm tra nghiệm thu:**
+  - `alembic upgrade head` & `python -m app.db.seed`: Nâng cấp bảng `zones` và liên kết khóa ngoại thành công 100%.
+  - `docker compose exec -T frontend npm run build`: Biên dịch `tsc -b && vite build` thành công 0 lỗi.
+  - Kiểm thử tích hợp đầu-cuối (`ALL_PHASE5_E2E_CHECKS_PASSED`): Toàn bộ API Đa khu vực, Thống kê theo Zone, Heatmap WebSocket và các route Vite `/admin/*` đều hoạt động chuẩn xác.
+- **Trạng thái bàn giao:**
+  - Chưa thực hiện `git commit` hay `git push` trên nhánh `feat/admin-cms-ui`. Chờ người dùng kiểm tra trực tiếp và phê duyệt.
+
+- **Tinh chỉnh bổ sung trên `feat/admin-cms-ui` theo phản hồi thực tế:**
+  - Tối ưu khung bản đồ `MapLibre` (`ResizeObserver` + bọc lớp cố định) và làm gọn trang **Giám sát Trực tiếp (`/admin`)** vừa khít 1 màn hình, nạp sẵn toàn bộ điểm POI để tự động căn khung (`fitBounds`) ngay khi chọn Zone.
+  - Hợp nhất trang **Báo cáo & Nhật ký (`/admin/logs`)** gồm 3 chế độ: **Biểu đồ Lượt khách** (Top POI thanh ngang hiển thị trọn tên, Cơ cấu 5 ngôn ngữ, So sánh Zone, Xu hướng theo *Ngày / Tuần / Tháng / Năm*), **Báo cáo Doanh thu** (`/api/v1/logs/revenue` ước tính toàn quốc từ phiên VIP × `49.000 ₫` theo *Ngày / Tuần / Tháng / Năm*, tách rõ VietQR & Voucher) và **Nhật ký Chi tiết**, hỗ trợ xuất CSV chuẩn tiếng Việt (UTF-8 BOM) cho Excel.

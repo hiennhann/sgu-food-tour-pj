@@ -1,9 +1,61 @@
 import asyncio
-from sqlalchemy import select
+from sqlalchemy import select, update
 
 from app.core.security import hash_password
 from app.db.session import AsyncSessionLocal
-from app.models.entities import Admin, Poi, PoiTranslation, Tour, TourStop, VipVoucher
+from app.models.entities import Admin, Poi, PoiTranslation, Tour, TourStop, VipVoucher, Zone
+
+
+ZONES_SEED = [
+    {
+        "slug": "vinh-khanh-q4",
+        "name_vi": "Phố Ẩm Thực Vĩnh Khánh (Quận 4)",
+        "name_en": "Vinh Khanh Night Food Street (Dist. 4)",
+        "province": "TP. Hồ Chí Minh",
+        "description_vi": "Thiên đường ốc và hải sản đường phố sầm uất bậc nhất Sài Gòn về đêm.",
+        "description_en": "Saigon's most iconic late-night street seafood and snail corridor.",
+        "center_lat": 10.76090,
+        "center_lng": 106.70370,
+        "default_zoom": 16.4,
+        "is_active": True,
+    },
+    {
+        "slug": "ben-thanh-q1",
+        "name_vi": "Khu Chợ Bến Thành & Phố Đi Bộ Nguyễn Huệ",
+        "name_en": "Ben Thanh Market & Nguyen Hue Promenade",
+        "province": "TP. Hồ Chí Minh",
+        "description_vi": "Trái tim lịch sử, kiến trúc biểu tượng và ẩm thực đêm trung tâm Quận 1.",
+        "description_en": "Historic central landmark, heritage architecture, and night street dining in District 1.",
+        "center_lat": 10.77250,
+        "center_lng": 106.69800,
+        "default_zoom": 16.2,
+        "is_active": True,
+    },
+    {
+        "slug": "pho-co-hoi-an",
+        "name_vi": "Phố Cổ Hội An & Chùa Cầu Di Sản",
+        "name_en": "Hoi An Ancient Town & Japanese Covered Bridge",
+        "province": "Quảng Nam",
+        "description_vi": "Không gian di sản văn hóa thế giới bên dòng sông Hoài rực rỡ đèn lồng.",
+        "description_en": "UNESCO World Heritage lantern-lit ancient port town along the Hoai River.",
+        "center_lat": 15.87710,
+        "center_lng": 108.32600,
+        "default_zoom": 16.5,
+        "is_active": True,
+    },
+    {
+        "slug": "pho-co-ha-noi",
+        "name_vi": "Phố Cổ 36 Phố Phường & Ngã Tư Tạ Hiện",
+        "name_en": "Hanoi Old Quarter & Ta Hien Heritage Corner",
+        "province": "Hà Nội",
+        "description_vi": "Tinh hoa ẩm thực nghìn năm Thăng Long giữa lòng khu phố cổ Hoàn Kiếm.",
+        "description_en": "Thousand-year culinary and architectural heritage in the heart of Hoan Kiem.",
+        "center_lat": 21.03410,
+        "center_lng": 105.85230,
+        "default_zoom": 16.3,
+        "is_active": True,
+    },
+]
 
 
 POIS_SEED = [
@@ -230,6 +282,136 @@ POIS_SEED = [
 ]
 
 
+EXTRA_ZONES_POIS = {
+    "ben-thanh-q1": [
+        {
+            "name": "Cổng Nam Chợ Bến Thành",
+            "specialty": "Kiến trúc tháp đồng hồ 1914, Chè Sài Gòn, Bánh bèo Huế xưa",
+            "description_vi": "Biểu tượng lịch sử hơn 110 năm tuổi nằm ngay giao lộ trung tâm Quận 1, TP. Hồ Chí Minh.",
+            "tts_script_vi": "Chào mừng bạn đến với Cổng Nam Chợ Bến Thành, công trình biểu tượng gắn liền với lịch sử Sài Gòn từ năm 1914. Bên trong lòng chợ là thiên đường ẩm thực truyền thống ba miền nhộn nhịp suốt cả ngày.",
+            "latitude": 10.77211,
+            "longitude": 106.69827,
+            "radius": 40.0,
+            "priority": 10,
+            "address": "Quảng trường Quách Thị Trang, Quận 1, TP.HCM",
+            "category": "Di tích & Ẩm thực",
+            "opening_hours": "06:00 - 22:00",
+            "price_range": "40.000đ - 150.000đ",
+            "image_url": "/uploads/seed/hero_vinh_khanh.jpg",
+            "translations": {
+                "en": (
+                    "Ben Thanh Market South Clocktower",
+                    "1914 Heritage Clocktower, Traditional Southern Sweet Soup, Banh Beo",
+                    "Quach Thi Trang Square, District 1, HCMC",
+                    "Saigon's iconic 1914 clocktower landmark housing vibrant local food stalls and crafts.",
+                    "Welcome to the South Gate of Ben Thanh Market, Saigon's beloved architectural emblem since 1914. Step inside to experience authentic Vietnamese market delicacies.",
+                ),
+            },
+        },
+        {
+            "name": "Phố Ẩm Thực Đêm Phan Chu Trinh",
+            "specialty": "Phở Sài Gòn đêm, Bánh xèo giòn, Hải sản nướng vỉa hè",
+            "description_vi": "Tuyến phố ẩm thực đêm sôi động nằm sát hông Tây Chợ Bến Thành khi thành phố lên đèn.",
+            "tts_script_vi": "Bạn đang dạo bước tại tuyến phố đêm Phan Chu Trinh ngay cạnh Chợ Bến Thành. Từ sau 18 giờ tối, con phố biến thành không gian ẩm thực ngoài trời rực rỡ ánh đèn và hương vị truyền thống.",
+            "latitude": 10.77285,
+            "longitude": 106.69755,
+            "radius": 35.0,
+            "priority": 9,
+            "address": "Đường Phan Chu Trinh, Phường Bến Thành, Quận 1, TP.HCM",
+            "category": "Phố Đêm",
+            "opening_hours": "18:00 - 00:30",
+            "price_range": "55.000đ - 200.000đ",
+            "image_url": "/uploads/seed/lauhaisan.png",
+            "translations": {
+                "en": (
+                    "Phan Chu Trinh Night Food Lane",
+                    "Late-night Saigon Pho, Crispy Banh Xeo Pancakes, Street Grill",
+                    "Phan Chu Trinh St, District 1, HCMC",
+                    "Open-air night dining street right beside the West Gate of Ben Thanh Market.",
+                    "You are walking along Phan Chu Trinh Night Food Lane beside Ben Thanh Market, where open-air stalls light up after 6 PM with sizzling Vietnamese street classics.",
+                ),
+            },
+        },
+    ],
+    "pho-co-hoi-an": [
+        {
+            "name": "Chùa Cầu Hội An (Lai Viễn Kiều)",
+            "specialty": "Kiến trúc gỗ thế kỷ XVII, Biểu tượng Di sản Thế giới Hội An",
+            "description_vi": "Viên ngọc kiến trúc hơn 400 năm tuổi vắt ngang dòng kênh cổ nối liền phố Trần Phú và Nguyễn Thị Minh Khai.",
+            "tts_script_vi": "Trước mắt bạn là Chùa Cầu Hội An, còn gọi là Lai Viễn Kiều, kiệt tác kiến trúc giao thoa Việt, Nhật, Hoa từ đầu thế kỷ mười bảy và là trái tim của thương cảng cổ Hội An.",
+            "latitude": 15.87712,
+            "longitude": 108.32611,
+            "radius": 38.0,
+            "priority": 10,
+            "address": "Nguyễn Thị Minh Khai, Phường Minh An, Hội An, Quảng Nam",
+            "category": "Di sản Văn hóa",
+            "opening_hours": "07:00 - 21:30",
+            "price_range": "Tham quan tự do",
+            "image_url": "/uploads/seed/hero_vinh_khanh.jpg",
+            "translations": {
+                "en": (
+                    "Japanese Covered Bridge (Chua Cau)",
+                    "17th-century timber bridge temple, UNESCO Heritage Emblem",
+                    "Nguyen Thi Minh Khai St, Minh An Ward, Hoi An",
+                    "The 400-year-old architectural jewel of Hoi An Ancient Town spanning a tranquil canal.",
+                    "Before you stands Chua Cau, the iconic 17th-century Japanese Covered Bridge that symbolizes the cultural harmony of Hoi An's historic trading port.",
+                ),
+            },
+        },
+        {
+            "name": "Cao Lầu & Bánh Mì Phố Cổ Hội An",
+            "specialty": "Cao lầu sợi tro củi Tràm, Bánh mì Phượng giòn rụm, Nước Mót thảo mộc",
+            "description_vi": "Điểm dừng chân ẩm thực đặc trưng xứ Quảng với sợi mì Cao Lầu dai giòn và ly trà thảo mộc thanh mát.",
+            "tts_script_vi": "Chào mừng bạn ghé trạm ẩm thực Phố Cổ Hội An. Đừng bỏ lỡ tô Cao Lầu đậm đà thịt xíu cùng ổ bánh mì nướng than giòn rụm và ly nước thảo mộc sả chanh thơm dịu.",
+            "latitude": 15.87795,
+            "longitude": 108.32805,
+            "radius": 32.0,
+            "priority": 9,
+            "address": "2B Phan Chu Trinh, Phường Minh An, Hội An, Quảng Nam",
+            "category": "Ẩm thực Di sản",
+            "opening_hours": "07:30 - 21:30",
+            "price_range": "30.000đ - 65.000đ",
+            "image_url": "/uploads/seed/od.png",
+            "translations": {
+                "en": (
+                    "Hoi An Heritage Cao Lau & Banh Mi Stop",
+                    "Signature Cao Lau noodles, Charcoal-toasted Banh Mi, Lemongrass lotus herbal tea",
+                    "2B Phan Chu Trinh St, Hoi An, Quang Nam",
+                    "Authentic Quang Nam culinary stop serving chewy Cao Lau noodles and crispy artisan Banh Mi.",
+                    "Welcome to Hoi An's culinary heritage corner, famous for smoky char-siu Cao Lau noodles, crispy charcoal-baked Banh Mi, and fragrant herbal lotus tea.",
+                ),
+            },
+        },
+    ],
+    "pho-co-ha-noi": [
+        {
+            "name": "Ngã Tư Quốc Tế Tạ Hiện – Lương Ngọc Quyến",
+            "specialty": "Bia hơi phố cổ Hà Nội, Chim cút nướng mật ong, Phô mai que",
+            "description_vi": "Giao lộ không ngủ mang kiến trúc Pháp cổ đặc trưng giữa lòng 36 phố phường Hà Nội.",
+            "tts_script_vi": "Chào mừng bạn đến với Ngã tư Tạ Hiện – Lương Ngọc Quyến, con phố giao thoa văn hóa sôi động bậc nhất Phố Cổ Hà Nội với những dãy nhà kiến trúc Đông Dương cổ kính.",
+            "latitude": 21.03445,
+            "longitude": 105.85212,
+            "radius": 35.0,
+            "priority": 10,
+            "address": "Phố Tạ Hiện, Phường Hàng Buồm, Quận Hoàn Kiếm, Hà Nội",
+            "category": "Phố Cổ & Ẩm thực",
+            "opening_hours": "16:00 - 01:00",
+            "price_range": "30.000đ - 120.000đ",
+            "image_url": "/uploads/seed/bachtuotnuongsate.png",
+            "translations": {
+                "en": (
+                    "Ta Hien Heritage Beer & Street Corner",
+                    "Fresh Hanoi Bia Hoi, Honey-grilled quail, Old Quarter colonial shophouses",
+                    "Ta Hien St, Hang Buom Ward, Hoan Kiem, Hanoi",
+                    "Vibrant sleepless crossroads lined with historic French-Indochina shophouses in Hanoi's Old Quarter.",
+                    "Welcome to Ta Hien Corner in the heart of Hanoi's 36 Old Quarter streets, where century-old colonial shophouses meet lively evening street dining.",
+                ),
+            },
+        },
+    ],
+}
+
+
 async def run_seed() -> None:
     async with AsyncSessionLocal() as db:
         admin_exists = await db.scalar(select(Admin).where(Admin.username == "admin"))
@@ -238,19 +420,36 @@ async def run_seed() -> None:
                 Admin(
                     username="admin",
                     password_hash=hash_password("admin123"),
-                    full_name="Quản trị viên Vĩnh Khánh",
+                    full_name="Quản trị viên VNGUIDE",
                     is_active=True,
                 )
             )
             print("[Seed] Đã tạo tài khoản Admin mặc định (admin / admin123)")
 
-        existing_poi = await db.scalar(select(Poi).limit(1))
-        if not existing_poi:
+        # Seed / Ensure Nationwide Zones
+        zones_by_slug: dict[str, Zone] = {}
+        for z_data in ZONES_SEED:
+            z = await db.scalar(select(Zone).where(Zone.slug == z_data["slug"]))
+            if not z:
+                z = Zone(**z_data)
+                db.add(z)
+                await db.flush()
+                print(f"[Seed] Đã tạo Zone: {z.province} — {z.name_vi}")
+            zones_by_slug[z.slug] = z
+
+        vk_zone = zones_by_slug["vinh-khanh-q4"]
+
+        # Link any existing legacy POIs/Tours without zone_id to Vinh Khanh Q4
+        await db.execute(update(Poi).where(Poi.zone_id.is_(None)).values(zone_id=vk_zone.id))
+        await db.execute(update(Tour).where(Tour.zone_id.is_(None)).values(zone_id=vk_zone.id))
+
+        existing_vk_poi = await db.scalar(select(Poi).where(Poi.zone_id == vk_zone.id).limit(1))
+        if not existing_vk_poi:
             created_pois: list[Poi] = []
             for item in POIS_SEED:
                 translations_map = item["translations"]
                 poi_fields = {k: v for k, v in item.items() if k != "translations"}
-                poi = Poi(**poi_fields)
+                poi = Poi(zone_id=vk_zone.id, **poi_fields)
                 db.add(poi)
                 await db.flush()
 
@@ -271,6 +470,7 @@ async def run_seed() -> None:
             await db.flush()
 
             tour_basic = Tour(
+                zone_id=vk_zone.id,
                 title_vi="Lộ Trình Tinh Hoa Ốc Sài Gòn (Cơ bản)",
                 title_en="Classic Saigon Snail Trail",
                 description_vi="Hành trình dạo bộ 90 phút qua 3 quán ốc biểu tượng nhất phố Vĩnh Khánh dành cho người mới bắt đầu.",
@@ -306,6 +506,7 @@ async def run_seed() -> None:
             )
 
             tour_vip = Tour(
+                zone_id=vk_zone.id,
                 title_vi="VIP Night Food Tour: Trọn Vẹn Đêm Vĩnh Khánh",
                 title_en="VIP Insider Night Feast — Full 5-Stop Experience",
                 description_vi="Lộ trình đặc quyền VIP 5 trạm dừng chân kết hợp hoàn hảo từ Khai vị Nhật, Đỉnh cao Hải sản, Xiên nướng than hồng đến Lẩu khuya bản địa.",
@@ -353,6 +554,33 @@ async def run_seed() -> None:
             )
             print(f"[Seed] Đã nạp {len(created_pois)} quán ăn Vĩnh Khánh + đa ngôn ngữ + 2 lộ trình Tour.")
 
+        # Seed sample POIs for other nationwide Zones if they currently have 0 POIs
+        for z_slug, extra_pois in EXTRA_ZONES_POIS.items():
+            zone_obj = zones_by_slug.get(z_slug)
+            if not zone_obj:
+                continue
+            has_poi = await db.scalar(select(Poi).where(Poi.zone_id == zone_obj.id).limit(1))
+            if not has_poi:
+                for item in extra_pois:
+                    translations_map = item.get("translations", {})
+                    poi_fields = {k: v for k, v in item.items() if k != "translations"}
+                    poi = Poi(zone_id=zone_obj.id, **poi_fields)
+                    db.add(poi)
+                    await db.flush()
+                    for lang_code, (t_name, t_spec, t_addr, t_desc, t_tts) in translations_map.items():
+                        db.add(
+                            PoiTranslation(
+                                poi_id=poi.id,
+                                language_code=lang_code,
+                                translated_name=t_name,
+                                translated_specialty=t_spec,
+                                translated_address=t_addr,
+                                translated_description=t_desc,
+                                translated_tts_script=t_tts,
+                            )
+                        )
+                print(f"[Seed] Đã nạp điểm đến mẫu cho Zone '{z_slug}'.")
+
         existing_voucher = await db.scalar(select(VipVoucher).where(VipVoucher.code == "VINHKHANH-VIP-2026"))
         if not existing_voucher:
             db.add(
@@ -361,7 +589,7 @@ async def run_seed() -> None:
                     max_uses=100,
                     used_count=0,
                     is_active=True,
-                    note="Mã QR Voucher trải nghiệm VIP mẫu",
+                    note="Mã QR Voucher trải nghiệm VIP mẫu toàn hệ thống VNGUIDE",
                 )
             )
             print("[Seed] Đã tạo mã Voucher VIP mẫu: VINHKHANH-VIP-2026")

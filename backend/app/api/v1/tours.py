@@ -1,4 +1,4 @@
-from typing import List
+from typing import List, Optional
 
 from fastapi import APIRouter, Depends, HTTPException, Query, status
 from sqlalchemy import select
@@ -6,7 +6,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.api.deps import get_current_admin
 from app.db.session import get_db
-from app.models.entities import Admin, Poi, Tour, TourStop
+from app.models.entities import Admin, Poi, Tour, TourStop, Zone
 from app.schemas.dto import TourCreate, TourOut, TourUpdate
 
 router = APIRouter(prefix="/tours", tags=["tours"])
@@ -15,11 +15,21 @@ router = APIRouter(prefix="/tours", tags=["tours"])
 @router.get("", response_model=List[TourOut])
 async def list_tours(
     include_inactive: bool = Query(False),
+    zone_id: Optional[int] = Query(None),
+    zone_slug: Optional[str] = Query(None),
     db: AsyncSession = Depends(get_db),
 ):
     stmt = select(Tour).order_by(Tour.is_premium.asc(), Tour.id.asc())
     if not include_inactive:
         stmt = stmt.where(Tour.is_active.is_(True))
+    if zone_id is not None:
+        stmt = stmt.where(Tour.zone_id == zone_id)
+    elif zone_slug and zone_slug.strip():
+        z = await db.scalar(select(Zone).where(Zone.slug == zone_slug.strip().lower()))
+        if z:
+            stmt = stmt.where(Tour.zone_id == z.id)
+        else:
+            return []
     result = await db.execute(stmt)
     return result.scalars().all()
 
@@ -40,6 +50,11 @@ async def create_tour(
     _: Admin = Depends(get_current_admin),
 ):
     tour_data = payload.model_dump(exclude={"stops"})
+    if not tour_data.get("zone_id"):
+        default_zone = await db.scalar(select(Zone).order_by(Zone.id.asc()).limit(1))
+        if default_zone:
+            tour_data["zone_id"] = default_zone.id
+
     tour = Tour(**tour_data)
     db.add(tour)
     await db.flush()

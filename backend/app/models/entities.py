@@ -32,10 +32,35 @@ class Admin(Base):
     )
 
 
+class Zone(Base):
+    __tablename__ = "zones"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    slug: Mapped[str] = mapped_column(String(100), unique=True, index=True, nullable=False)
+    name_vi: Mapped[str] = mapped_column(String(200), nullable=False)
+    name_en: Mapped[str] = mapped_column(String(200), nullable=False, default="")
+    province: Mapped[str] = mapped_column(String(120), index=True, nullable=False, default="TP. Hồ Chí Minh")
+    description_vi: Mapped[str] = mapped_column(Text, nullable=False, default="")
+    description_en: Mapped[str] = mapped_column(Text, nullable=False, default="")
+    center_lat: Mapped[float] = mapped_column(Float, nullable=False, default=10.7609)
+    center_lng: Mapped[float] = mapped_column(Float, nullable=False, default=106.7037)
+    default_zoom: Mapped[float] = mapped_column(Float, nullable=False, default=16.4)
+    is_active: Mapped[bool] = mapped_column(Boolean, index=True, nullable=False, default=True)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now(), nullable=False
+    )
+
+    pois: Mapped[List["Poi"]] = relationship("Poi", back_populates="zone")
+    tours: Mapped[List["Tour"]] = relationship("Tour", back_populates="zone")
+
+
 class Poi(Base):
     __tablename__ = "pois"
 
     id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    zone_id: Mapped[Optional[int]] = mapped_column(
+        Integer, ForeignKey("zones.id", ondelete="SET NULL"), index=True, nullable=True
+    )
     name: Mapped[str] = mapped_column(String(200), nullable=False)
     specialty: Mapped[str] = mapped_column(String(255), nullable=False, default="")
     description_vi: Mapped[str] = mapped_column(Text, nullable=False, default="")
@@ -57,6 +82,7 @@ class Poi(Base):
         DateTime(timezone=True), server_default=func.now(), onupdate=func.now(), nullable=False
     )
 
+    zone: Mapped[Optional["Zone"]] = relationship("Zone", back_populates="pois", lazy="selectin")
     translations: Mapped[List["PoiTranslation"]] = relationship(
         "PoiTranslation", back_populates="poi", cascade="all, delete-orphan", lazy="selectin"
     )
@@ -109,6 +135,9 @@ class Tour(Base):
     __tablename__ = "tours"
 
     id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    zone_id: Mapped[Optional[int]] = mapped_column(
+        Integer, ForeignKey("zones.id", ondelete="SET NULL"), index=True, nullable=True
+    )
     title_vi: Mapped[str] = mapped_column(String(200), nullable=False)
     title_en: Mapped[str] = mapped_column(String(200), nullable=False, default="")
     description_vi: Mapped[str] = mapped_column(Text, nullable=False, default="")
@@ -121,6 +150,7 @@ class Tour(Base):
         DateTime(timezone=True), server_default=func.now(), nullable=False
     )
 
+    zone: Mapped[Optional["Zone"]] = relationship("Zone", back_populates="tours", lazy="selectin")
     stops: Mapped[List["TourStop"]] = relationship(
         "TourStop",
         back_populates="tour",
