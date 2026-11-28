@@ -1,0 +1,40 @@
+# Environment variables
+.env
+.env.local
+.env.*.local
+
+# Python / Backend
+__pycache__/
+*.py[cod]
+*$py.class
+.venv/
+venv/
+ENV/
+.pytest_cache/
+.ruff_cache/
+*.egg-info/
+
+# Backend dynamic uploads (keep folder & seed assets)
+backend/uploads/*
+!backend/uploads/.gitkeep
+!backend/uploads/seed/
+
+# Node / Frontend
+node_modules/
+dist/
+dist-ssr/
+.vite/
+*.local
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+
+# IDEs & OS
+.vscode/
+.idea/
+.vs/
+.DS_Store
+Thumbs.db
+*.swp
+*.log
