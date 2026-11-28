@@ -94,3 +94,27 @@
   - Kiểm thử tự động toàn trình (`ALL_PHASE3_CHECKS_PASSED`): Kết nối đồng thời Admin WS & Tourist WS, gửi vị trí cập nhật Heatmap hai chiều, Admin duyệt VIP bắn sự kiện `vip_status_changed` tức thời sang Tourist WS, dịch tự động Việt → Anh, và sinh + tải thành công file âm thanh `.mp3` đa ngôn ngữ (`vi`, `en`).
 - **Trạng thái bàn giao:**
   - Chưa thực hiện `git commit` hay `git push` trên nhánh `feat/realtime-and-tts`. Chờ người dùng kiểm tra và phê duyệt.
+
+---
+
+## [2026-11-28] Giai đoạn 4 — Giao diện WebApp Du khách Quét QR `VNGUIDE` (`feat/tourist-webapp-ui`)
+
+- **Nhánh thực hiện:** `feat/tourist-webapp-ui` (tách từ `develop` - `ca6cdb7`).
+- **Phạm vi công việc đã thực hiện (sau khi duyệt UI Mẫu v5):**
+  1. Thiết lập nhận diện nền tảng mở rộng **`VNGUIDE`** (chữ thuần sắc nét, không dùng icon logo, hiển thị tuyến điểm đang tham quan động ở dòng phụ) theo phong cách **Sáng trang nhã – Vuông vức kiến trúc – Xanh Lam Cobalt (`#1D4ED8`) trên nền Trắng Sứ (`#F8FAFC`)**, loại bỏ hoàn toàn màu cam và màu đen.
+  2. Xây dựng bộ từ điển **Quốc tế hóa 100% toàn WebApp (`frontend/src/i18n/translations.ts`)** cho 5 ngôn ngữ (`VI`, `EN`, `KO`, `ZH`, `JA`), bao phủ mọi chi tiết nhỏ (nhãn nút, trạng thái GPS, khoảng cách, danh mục địa điểm, định dạng tiền tệ, tiêu đề/mô tả lộ trình Tour, Paywall VietQR/Voucher và fallback dịch thuật cho các POI mẫu).
+  3. Xây dựng tầng quản lý trạng thái & âm thanh/định vị thời gian thực:
+     - `useTouristStore.ts`: Định danh thiết bị ẩn `VNG-...` không cần đăng nhập, lưu ngôn ngữ, trạng thái Dùng thử 24h / VIP, chế độ GPS thực hoặc mô phỏng bước chân.
+     - `useAudioStore.ts`: Mở khóa quyền phát tự động HTML5 `<audio>` ngay lần chạm đầu tiên trên iOS/Android, tự động gọi `/api/v1/audios/ensure/{poi_id}` phát giọng đọc AI `.mp3` (`edge-tts`) kèm cơ chế chống lặp `cooldown 2 phút` và fallback `speechSynthesis`.
+     - `useGeofenceRadar.ts` & `useTouristRealtime.ts`: Tính khoảng cách Haversine liên tục, xét bán kính `radius` + bù trễ `hysteresis +10m` + độ ưu tiên `priority` để tự động phát TTS khi khách đi tới trạm, đồng bộ vị trí/Heatmap và nhận sự kiện mở khóa VIP tức thời qua WebSocket.
+  4. Xây dựng đầy đủ các màn hình Du khách (với **Radar Map là trang chính mặc định `/`**):
+     - `RadarMapPage.tsx` (`/`): Bản đồ Vector `MapLibre GL JS` tràn viền độ tương phản cao, kẻ trục tuyến tham quan màu Cobalt nổi bật, lớp phủ **Heatmap** mật độ khách, vòng bán kính Geofence, ghim trạm vuông vức có sóng nhạc trực tiếp, nút **Mô phỏng đi bộ** (tiện kiểm thử trên máy tính) và **HUD nổi dưới đáy có thể thu gọn**.
+     - `PoiDetailPage.tsx` (`/place/:id`): Hỗ trợ cả quét QR đặt tại bàn (`?autoplay=1`), ảnh thực tế, món đặc trưng, chỉ đường Google Maps và toàn văn lời thuyết minh.
+     - `DirectoryPage.tsx` (`/explore`): Tìm kiếm bỏ dấu tiếng Việt, lọc danh mục và nút *Xem trên Map* bay thẳng tới trạm.
+     - `TrailsPage.tsx` (`/tours`): Chọn lộ trình Tiêu chuẩn (miễn phí 24h) hoặc lộ trình VIP dẫn đường theo thứ tự trạm trên Radar Map.
+     - `VipPaywallModal.tsx` & `QrUnlockPage.tsx` (`/unlock`): Hiển thị mã thanh toán VietQR động từ Backend, đổi mã Voucher (`VINHKHANH-VIP-2026`) và tự động tắt Paywall ngay khi nhận tín hiệu VIP qua WebSocket.
+- **Kết quả kiểm tra nghiệm thu:**
+  - `docker compose exec frontend npm run build`: Biên dịch TypeScript (`tsc -b`) và Vite build thành công 0 lỗi.
+  - Dev server Vite cập nhật HMR trực tiếp tại `http://localhost:5173`.
+- **Trạng thái bàn giao:**
+  - Chưa thực hiện `git commit` hay `git push` trên nhánh `feat/tourist-webapp-ui`. Chờ người dùng trải nghiệm thực tế và phê duyệt.
