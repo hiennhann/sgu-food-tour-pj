@@ -30,6 +30,49 @@ class TokenResponse(BaseModel):
 
 
 # ==========================================
+# Zone (Multi-Region) Schemas
+# ==========================================
+class ZoneBase(BaseModel):
+    slug: str = Field(..., min_length=2, max_length=100)
+    name_vi: str = Field(..., min_length=2, max_length=200)
+    name_en: str = ""
+    province: str = "TP. Hồ Chí Minh"
+    description_vi: str = ""
+    description_en: str = ""
+    center_lat: float = 10.7609
+    center_lng: float = 106.7037
+    default_zoom: float = 16.4
+    is_active: bool = True
+
+
+class ZoneCreate(ZoneBase):
+    pass
+
+
+class ZoneUpdate(BaseModel):
+    slug: Optional[str] = None
+    name_vi: Optional[str] = None
+    name_en: Optional[str] = None
+    province: Optional[str] = None
+    description_vi: Optional[str] = None
+    description_en: Optional[str] = None
+    center_lat: Optional[float] = None
+    center_lng: Optional[float] = None
+    default_zoom: Optional[float] = None
+    is_active: Optional[bool] = None
+
+
+class ZoneOut(ZoneBase):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: int
+    created_at: datetime
+    poi_count: int = 0
+    tour_count: int = 0
+    online_count: int = 0
+
+
+# ==========================================
 # Translation & Audio Schemas
 # ==========================================
 class PoiTranslationBase(BaseModel):
@@ -83,6 +126,7 @@ class AudioTrackOut(AudioTrackBase):
 # POI Schemas
 # ==========================================
 class PoiBase(BaseModel):
+    zone_id: Optional[int] = None
     name: str
     specialty: str = ""
     description_vi: str = ""
@@ -104,6 +148,7 @@ class PoiCreate(PoiBase):
 
 
 class PoiUpdate(BaseModel):
+    zone_id: Optional[int] = None
     name: Optional[str] = None
     specialty: Optional[str] = None
     description_vi: Optional[str] = None
@@ -134,6 +179,7 @@ class PoiLocalizedOut(BaseModel):
     """Schema trả về cho Du khách đã được tự động map theo ngôn ngữ chọn."""
 
     id: int
+    zone_id: Optional[int] = None
     name: str
     original_name: str
     specialty: str
@@ -178,6 +224,7 @@ class TourStopOut(BaseModel):
 
 
 class TourBase(BaseModel):
+    zone_id: Optional[int] = None
     title_vi: str
     title_en: str = ""
     description_vi: str = ""
@@ -193,6 +240,7 @@ class TourCreate(TourBase):
 
 
 class TourUpdate(BaseModel):
+    zone_id: Optional[int] = None
     title_vi: Optional[str] = None
     title_en: Optional[str] = None
     description_vi: Optional[str] = None
@@ -328,4 +376,3 @@ class PaywallInfoOut(BaseModel):
     transfer_content: str
     vietqr_image_url: str
     access: DeviceAccessStatusOut
-

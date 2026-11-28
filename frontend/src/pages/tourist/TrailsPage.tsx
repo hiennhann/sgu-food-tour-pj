@@ -10,9 +10,10 @@ import type { TourItem } from "@/types/domain";
 
 export default function TrailsPage() {
   const navigate = useNavigate();
-  const { pois } = useOutletContext<TouristOutletContext>();
+  const { activeZone, pois } = useOutletContext<TouristOutletContext>();
 
   const lang = useTouristStore((s) => s.lang);
+  const activeZoneSlug = useTouristStore((s) => s.activeZoneSlug);
   const deviceId = useTouristStore((s) => s.deviceId);
   const accessStatus = useTouristStore((s) => s.accessStatus);
   const setActiveTour = useTouristStore((s) => s.setActiveTour);
@@ -21,10 +22,11 @@ export default function TrailsPage() {
   const unlockMobileAudio = useAudioStore((s) => s.unlockMobileAudio);
 
   const t = UI_DICT[lang];
+  const zoneSlug = activeZone?.slug || activeZoneSlug;
 
   const { data: tours = [], isLoading } = useQuery({
-    queryKey: ["tourist-tours"],
-    queryFn: () => TouristApi.getTours(),
+    queryKey: ["tourist-tours", zoneSlug],
+    queryFn: () => TouristApi.getTours(zoneSlug),
   });
 
   const localizedPoiNameMap = new Map(pois.map((p) => [p.id, p.name]));

@@ -1,7 +1,17 @@
-import { useEffect, useState } from "react";
-import { Outlet, useLocation, useNavigate } from "react-router-dom";
+import { useEffect, useMemo, useState } from "react";
+import { Outlet, useLocation, useNavigate, useSearchParams } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
-import { Compass, List, Navigation, Pause, Play, CheckCircle2 } from "lucide-react";
+import {
+  CheckCircle2,
+  ChevronDown,
+  Compass,
+  List,
+  MapPin,
+  Navigation,
+  Pause,
+  Play,
+  Search,
+} from "lucide-react";
 import { TouristApi } from "@/api/client";
 import QrWelcomeModal from "@/components/tourist/QrWelcomeModal";
 import VipPaywallModal from "@/components/tourist/VipPaywallModal";
@@ -12,11 +22,14 @@ import {
   LANGUAGE_OPTIONS,
   UI_DICT,
 } from "@/i18n/translations";
+import { normalizeVietnamese } from "@/lib/geo";
 import { useAudioStore } from "@/stores/useAudioStore";
 import { useTouristStore } from "@/stores/useTouristStore";
-import type { PoiLocalized, SupportedLanguage } from "@/types/domain";
+import type { PoiLocalized, SupportedLanguage, ZoneItem } from "@/types/domain";
 
 export interface TouristOutletContext {
+  zones: ZoneItem[];
+  activeZone: ZoneItem | null;
   pois: PoiLocalized[];
   isLoadingPois: boolean;
   distancesByPoiId: Record<number, number>;
@@ -32,13 +45,18 @@ function formatTrialCountdown(seconds: number): string {
 export default function TouristLayout() {
   const location = useLocation();
   const navigate = useNavigate();
+  const [searchParams, setSearchParams] = useSearchParams();
 
   const deviceId = useTouristStore((s) => s.deviceId);
   const lang = useTouristStore((s) => s.lang);
   const setLang = useTouristStore((s) => s.setLang);
+  const activeZoneSlug = useTouristStore((s) => s.activeZoneSlug);
+  const setActiveZoneSlug = useTouristStore((s) => s.setActiveZoneSlug);
   const accessStatus = useTouristStore((s) => s.accessStatus);
   const setAccessStatus = useTouristStore((s) => s.setAccessStatus);
   const setPaywallOpen = useTouristStore((s) => s.setPaywallOpen);
+  const setActiveTour = useTouristStore((s) => s.setActiveTour);
+  const setFocusedPoiId = useTouristStore((s) => s.setFocusedPoiId);
   const vipToastVisible = useTouristStore((s) => s.vipToastVisible);
 
   const activePoi = useAudioStore((s) => s.activePoi);
@@ -47,11 +65,51 @@ export default function TouristLayout() {
 
   const [weatherTemp, setWeatherTemp] = useState<number | null>(null);
   const [langMenuOpen, setLangMenuOpen] = useState(false);
+  const [zoneMenuOpen, setZoneMenuOpen] = useState(false);
+  const [zoneSearch, setZoneSearch] = useState("");
 
   const t = UI_DICT[lang];
 
   // Connect live WebSocket for Heatmap & Instant VIP Unlock
   useTouristRealtime();
+
+  // Load nationwide Zones
+  const { data: zones = [] } = useQuery({
+    queryKey: ["tourist-zones"],
+    queryFn: () => TouristApi.getZones(),
+  });
+
+  // Handle ?zone=<slug> and ?tour=<id> QR deep links cleanly
+  useEffect(() => {
+    const qZone = searchParams.get("zone")?.trim().toLowerCase();
+    if (qZone && qZone !== activeZoneSlug) {
+      setActiveZoneSlug(qZone);
+      setActiveTour(null);
+    }
+
+    const qTour = searchParams.get("tour")?.trim();
+    if (qTour && /^\d+$/.test(qTour)) {
+      const tourId = Number(qTour);
+      TouristApi.getTourById(tourId)
+        .then((tour) => {
+          const zMatch = zones.find((z) => z.id === tour.zone_id);
+          if (zMatch && zMatch.slug !== activeZoneSlug) {
+            setActiveZoneSlug(zMatch.slug);
+          }
+          setActiveTour(tour);
+          if (tour.stops[0]?.poi_id) {
+            setFocusedPoiId(tour.stops[0].poi_id);
+          }
+        })
+        .catch(() => {});
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [searchParams, zones.length]);
+
+  const activeZone = useMemo<ZoneItem | null>(() => {
+    if (!zones.length) return null;
+    return zones.find((z) => z.slug === activeZoneSlug) || zones[0];
+  }, [zones, activeZoneSlug]);
 
   // Initialize / check device 24h Trial or VIP session
   useEffect(() => {
@@ -63,15 +121,17 @@ export default function TouristLayout() {
       device_id: deviceId,
       action_type: "OPEN_APP",
       language_code: lang,
-      details: "Opened VNGUIDE WebApp",
+      details: `Opened VNGUIDE (${activeZoneSlug})`,
     });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [deviceId]);
 
-  // Fetch HCMC live temperature (non-blocking)
+  // Fetch live temperature for the currently selected Zone coordinates
   useEffect(() => {
+    const lat = activeZone?.center_lat ?? 10.7609;
+    const lng = activeZone?.center_lng ?? 106.7037;
     fetch(
-      "https://api.open-meteo.com/v1/forecast?latitude=10.7613&longitude=106.7029&current_weather=true"
+      `https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lng}&current_weather=true`
     )
       .then((r) => r.json())
       .then((d) => {
@@ -80,12 +140,13 @@ export default function TouristLayout() {
         }
       })
       .catch(() => {});
-  }, []);
+  }, [activeZone?.center_lat, activeZone?.center_lng]);
 
-  // Fetch POIs in the active language and ensure 100% localized fields
+  // Fetch POIs in the active language & active Zone
+  const effectiveSlug = activeZone?.slug || activeZoneSlug;
   const { data: rawPois = [], isLoading: isLoadingPois } = useQuery({
-    queryKey: ["tourist-pois", lang],
-    queryFn: () => TouristApi.getPois(lang),
+    queryKey: ["tourist-pois", lang, effectiveSlug],
+    queryFn: () => TouristApi.getPois(lang, effectiveSlug),
   });
 
   const pois = rawPois.map((p) => ensurePoiFullyLocalized(p, lang));
@@ -96,6 +157,38 @@ export default function TouristLayout() {
   const isMapScreen = location.pathname === "/";
   const isExploreScreen = location.pathname.startsWith("/explore");
   const isTourScreen = location.pathname.startsWith("/tours");
+
+  const displayZoneTitle = useMemo(() => {
+    if (!activeZone) return t.zoneSubtitle;
+    if (lang === "vi") return `${activeZone.province} • ${activeZone.name_vi}`;
+    return `${activeZone.province} • ${activeZone.name_en || activeZone.name_vi}`;
+  }, [activeZone, lang, t.zoneSubtitle]);
+
+  const filteredZones = useMemo(() => {
+    const q = normalizeVietnamese(zoneSearch.trim());
+    if (!q) return zones;
+    return zones.filter(
+      (z) =>
+        normalizeVietnamese(z.name_vi).includes(q) ||
+        normalizeVietnamese(z.name_en).includes(q) ||
+        normalizeVietnamese(z.province).includes(q) ||
+        z.slug.includes(q)
+    );
+  }, [zones, zoneSearch]);
+
+  const handleSelectZone = (z: ZoneItem) => {
+    setActiveZoneSlug(z.slug);
+    setActiveTour(null);
+    setZoneMenuOpen(false);
+    setZoneSearch("");
+    const nextParams = new URLSearchParams(searchParams);
+    nextParams.set("zone", z.slug);
+    nextParams.delete("tour");
+    setSearchParams(nextParams, { replace: true });
+    if (location.pathname.startsWith("/place/")) {
+      navigate(`/?zone=${encodeURIComponent(z.slug)}`);
+    }
+  };
 
   const renderAccessBadge = () => {
     if (!accessStatus) return null;
@@ -142,19 +235,79 @@ export default function TouristLayout() {
         </div>
       )}
 
-      {/* Top Architectural Header — Pure Wordmark VNGUIDE without logo icon */}
-      <header className="h-12 px-3.5 bg-white border-b border-slate-200 flex items-center justify-between shrink-0 z-30">
-        <div
-          onClick={() => navigate("/")}
-          className="min-w-0 cursor-pointer select-none"
-        >
-          <div className="text-sm font-extrabold text-slate-800 tracking-wider leading-none">
+      {/* Top Architectural Header — Pure Wordmark VNGUIDE + Searchable Zone Switcher */}
+      <header className="h-12 px-3.5 bg-white border-b border-slate-200 flex items-center justify-between gap-2 shrink-0 z-30">
+        <div className="min-w-0 relative flex flex-col justify-center">
+          <div
+            onClick={() => navigate(`/?zone=${encodeURIComponent(effectiveSlug)}`)}
+            className="text-sm font-extrabold text-slate-800 tracking-wider leading-none cursor-pointer select-none"
+          >
             VNGUIDE
           </div>
-          <div className="text-[10px] text-slate-500 font-medium truncate mt-1">
-            {t.zoneSubtitle}
-            {weatherTemp !== null ? ` • ${weatherTemp}°C` : ""}
-          </div>
+
+          <button
+            type="button"
+            onClick={() => setZoneMenuOpen((v) => !v)}
+            className="mt-1 flex items-center gap-1 text-[10px] text-slate-600 hover:text-[#1D4ED8] font-semibold truncate cursor-pointer text-left"
+          >
+            <MapPin className="w-2.5 h-2.5 text-[#1D4ED8] shrink-0" />
+            <span className="truncate max-w-[185px] sm:max-w-[300px]">
+              {displayZoneTitle}
+              {weatherTemp !== null ? ` • ${weatherTemp}°C` : ""}
+            </span>
+            <ChevronDown className="w-3 h-3 shrink-0 text-slate-400" />
+          </button>
+
+          {zoneMenuOpen && (
+            <>
+              <div
+                className="fixed inset-0 z-40"
+                onClick={() => setZoneMenuOpen(false)}
+              />
+              <div className="absolute left-0 top-11 w-80 max-w-[90vw] bg-white border border-slate-300 rounded-sm shadow-xl z-50 overflow-hidden">
+                <div className="p-2 border-b border-slate-200 bg-slate-50">
+                  <div className="relative">
+                    <Search className="w-3.5 h-3.5 text-slate-400 absolute left-2.5 top-2" />
+                    <input
+                      value={zoneSearch}
+                      onChange={(e) => setZoneSearch(e.target.value)}
+                      placeholder="Tìm Tỉnh/Thành, Khu tham quan..."
+                      className="w-full pl-8 pr-2.5 py-1.5 rounded-sm border border-slate-300 bg-white text-xs text-slate-800 outline-none focus:border-[#1D4ED8]"
+                    />
+                  </div>
+                </div>
+                <div className="max-h-64 overflow-y-auto divide-y divide-slate-100">
+                  {filteredZones.map((z) => {
+                    const isSelected = z.slug === effectiveSlug;
+                    return (
+                      <button
+                        key={z.id}
+                        type="button"
+                        onClick={() => handleSelectZone(z)}
+                        className={`w-full text-left px-3 py-2 flex items-center justify-between gap-2 text-xs cursor-pointer ${
+                          isSelected
+                            ? "bg-blue-50 border-l-4 border-l-[#1D4ED8]"
+                            : "hover:bg-slate-50"
+                        }`}
+                      >
+                        <div className="min-w-0">
+                          <div className="text-[10px] font-bold uppercase text-[#1D4ED8]">
+                            {z.province}
+                          </div>
+                          <div className="font-bold text-slate-800 truncate">
+                            {lang === "vi" ? z.name_vi : z.name_en || z.name_vi}
+                          </div>
+                        </div>
+                        <span className="px-1.5 py-0.5 rounded-sm bg-slate-100 text-slate-600 font-mono text-[10px] font-bold shrink-0">
+                          {z.poi_count} POI
+                        </span>
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+            </>
+          )}
         </div>
 
         <div className="flex items-center gap-1.5 shrink-0 relative">
@@ -207,7 +360,17 @@ export default function TouristLayout() {
 
       {/* Main Content Viewport */}
       <main className="flex-1 overflow-y-auto relative flex flex-col">
-        <Outlet context={{ pois, isLoadingPois, distancesByPoiId } satisfies TouristOutletContext} />
+        <Outlet
+          context={
+            {
+              zones,
+              activeZone,
+              pois,
+              isLoadingPois,
+              distancesByPoiId,
+            } satisfies TouristOutletContext
+          }
+        />
       </main>
 
       {/* Persistent Audio Strip on non-map tabs */}
@@ -248,7 +411,7 @@ export default function TouristLayout() {
       <nav className="h-12 bg-white border-t border-slate-200 grid grid-cols-3 shrink-0 z-20">
         <button
           type="button"
-          onClick={() => navigate("/")}
+          onClick={() => navigate(`/?zone=${encodeURIComponent(effectiveSlug)}`)}
           className={`flex flex-col items-center justify-center gap-0.5 border-t-2 transition cursor-pointer ${
             isMapScreen
               ? "border-[#1D4ED8] text-[#1D4ED8] bg-slate-50/70"

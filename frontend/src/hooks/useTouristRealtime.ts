@@ -6,6 +6,7 @@ import type { DeviceAccessStatus, HeatmapPayload } from "@/types/domain";
 export function useTouristRealtime() {
   const deviceId = useTouristStore((s) => s.deviceId);
   const lang = useTouristStore((s) => s.lang);
+  const activeZoneSlug = useTouristStore((s) => s.activeZoneSlug);
   const userCoords = useTouristStore((s) => s.userCoords);
   const dwellingPoiId = useTouristStore((s) => s.dwellingPoiId);
   const setHeatmap = useTouristStore((s) => s.setHeatmap);
@@ -21,7 +22,9 @@ export function useTouristRealtime() {
 
     const connect = () => {
       if (unmounted) return;
-      const url = `${WS_BASE_URL}/tourist?device_id=${encodeURIComponent(deviceId)}&lang=${encodeURIComponent(lang)}`;
+      const url = `${WS_BASE_URL}/tourist?device_id=${encodeURIComponent(
+        deviceId
+      )}&lang=${encodeURIComponent(lang)}&zone_slug=${encodeURIComponent(activeZoneSlug)}`;
       const ws = new WebSocket(url);
       wsRef.current = ws;
 
@@ -64,22 +67,22 @@ export function useTouristRealtime() {
       if (reconnectTimerRef.current) window.clearTimeout(reconnectTimerRef.current);
       if (wsRef.current) wsRef.current.close();
     };
-  }, [deviceId, setAccessStatus, setHeatmap, setPaywallOpen, setVipToastVisible]);
+  }, [deviceId, activeZoneSlug, setAccessStatus, setHeatmap, setPaywallOpen, setVipToastVisible]);
 
-  // Push live location & active POI changes over WebSocket
+  // Push live location, active Zone & active POI changes over WebSocket
   useEffect(() => {
     const ws = wsRef.current;
     if (!ws || ws.readyState !== WebSocket.OPEN) return;
-    if (!userCoords) return;
 
     ws.send(
       JSON.stringify({
         type: "location_update",
-        latitude: userCoords.latitude,
-        longitude: userCoords.longitude,
+        latitude: userCoords?.latitude ?? null,
+        longitude: userCoords?.longitude ?? null,
         current_poi_id: dwellingPoiId ?? 0,
         language_code: lang,
+        zone_slug: activeZoneSlug,
       })
     );
-  }, [userCoords, dwellingPoiId, lang]);
+  }, [userCoords, dwellingPoiId, lang, activeZoneSlug]);
 }
