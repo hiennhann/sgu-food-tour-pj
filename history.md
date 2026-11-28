@@ -44,3 +44,33 @@
   - `docker compose exec frontend npm run build`: Biên dịch `tsc -b && vite build` thành công không lỗi.
 - **Trạng thái bàn giao:**
   - Chưa thực hiện `git commit` hay `git push` theo đúng quy tắc. Chờ người dùng kiểm tra trực tiếp và phê duyệt.
+
+---
+
+## [2026-11-28] Giai đoạn 2 — Schema Database, Alembic Migration đầu tiên, Seed Data & Core REST API (`feat/db-migrations-core-api`)
+
+- **Nhánh thực hiện:** `feat/db-migrations-core-api` (tách từ `develop` sau khi đã gộp `feat/setup-docker-monorepo`).
+- **Phạm vi công việc đã thực hiện:**
+  1. Thiết kế đầy đủ **9 bảng chuẩn hóa** bằng SQLAlchemy 2.0 (`backend/app/models/entities.py`):
+     - `admins`: Tài khoản quản trị bảo mật bằng `bcrypt`.
+     - `pois`: Địa điểm ẩm thực Vĩnh Khánh (tọa độ GPS chuẩn Quận 4, bán kính `radius`, độ ưu tiên `priority`, món đặc trưng, khung giờ, khoảng giá).
+     - `poi_translations`: Bản dịch đa ngôn ngữ (`en`, `ko`, `zh`, `ja`) có khóa ngoại `ON DELETE CASCADE` và ràng buộc `UNIQUE(poi_id, language_code)`.
+     - `audio_tracks`: Quản lý tệp âm thanh thuyết minh theo từng `(poi_id, language_code)`.
+     - `tours` & `tour_stops`: Chuẩn hóa lộ trình nhiều trạm dừng theo thứ tự `stop_order`, có cờ `is_premium` phân biệt Tour cơ bản và Tour VIP đặc biệt.
+     - `device_sessions` & `vip_vouchers`: Quản lý phiên dùng thử 24h (`TRIAL` / `EXPIRED` / `VIP`), duyệt thanh toán và mã Voucher QR kích hoạt VIP.
+     - `usage_logs`: Ghi nhận hành vi thực khách và tổng hợp thống kê Dashboard.
+  2. Sinh tự động và áp dụng bản **Alembic Migration** đầu tiên: `backend/alembic/versions/bde840b5c0d1_0001_initial_schema.py` (`alembic upgrade head`).
+  3. Chép 10 ảnh món ăn/quán ăn thực tế vào `backend/uploads/seed/` và viết script `backend/app/db/seed.py` nạp 8 quán tiêu biểu phố Vĩnh Khánh + bản dịch đa ngôn ngữ + 2 lộ trình Tour (1 Cơ bản, 1 VIP) + tài khoản Admin (`admin` / `admin123`) + mã Voucher mẫu (`VINHKHANH-VIP-2026`).
+  4. Xây dựng hệ thống xác thực **JWT** (`backend/app/core/security.py`, `backend/app/api/deps.py`) và đầy đủ các router REST API v1:
+     - `auth.py`: `/api/v1/auth/login` (OAuth2 form cho Swagger), `/api/v1/auth/login/json`, `/api/v1/auth/me`.
+     - `pois.py`: Trả về POI tự động theo ngôn ngữ chọn + tìm kiếm bỏ dấu tiếng Việt, kèm CRUD đầy đủ cho Admin.
+     - `translations.py`, `audios.py`, `tours.py`: CRUD đầy đủ có cơ chế upsert an toàn và cập nhật danh sách trạm dừng `tour_stops`.
+     - `devices.py`: Kiểm tra/khởi tạo phiên Dùng thử 24h kết hợp phân quyền Tour VIP, đổi mã Voucher QR, Admin duyệt/thu hồi VIP.
+     - `logs.py`: Ghi log truy cập và thống kê KPI / Top quán cho Dashboard (`/api/v1/logs/stats`).
+     - `uploads.py`: Upload ảnh tự động kiểm tra định dạng, nén và chuyển sang `.webp` bằng `Pillow`; upload file âm thanh an toàn.
+- **Kết quả kiểm tra nghiệm thu:**
+  - `alembic upgrade head`: Khởi tạo thành công toàn bộ 9 bảng + khóa ngoại + chỉ mục trên PostgreSQL (`vinhkhanh_tour_v2`).
+  - `python -m app.db.seed`: Nạp thành công Admin, 8 POI đa ngôn ngữ, 2 Tour và Voucher mẫu.
+  - Kiểm thử tự động toàn trình (`ALL_PHASE2_API_CHECKS_PASSED`): Xác thực JWT (401/200), lấy POI đa ngôn ngữ (`vi`, `ko`), tìm kiếm không dấu (`oc oanh`), thêm/sửa/xóa POI, kiểm tra phân quyền `TRIAL` → đổi Voucher lên `VIP` → thu hồi/cấp lại, upload ảnh chuyển `.webp`, và thống kê logs.
+- **Trạng thái bàn giao:**
+  - Chưa thực hiện `git commit` hay `git push` trên nhánh `feat/db-migrations-core-api`. Chờ người dùng kiểm tra trên Adminer (`:8080`) / Swagger (`:8000/docs`) và phê duyệt.
