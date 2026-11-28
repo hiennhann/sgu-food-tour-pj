@@ -296,3 +296,36 @@ class UsageLogOut(BaseModel):
     language_code: str
     details: str
     created_at: datetime
+
+
+# ==========================================
+# Phase 3: Realtime, Auto-Translate, AI TTS & Paywall Schemas
+# ==========================================
+class AutoTranslatePoiRequest(BaseModel):
+    poi_id: int
+    target_languages: List[str] = ["en", "ko", "zh", "ja"]
+    overwrite: bool = True
+
+
+class TranslateTextPreviewRequest(BaseModel):
+    text: str
+    target_language: str = "en"
+
+
+class GenerateTtsRequest(BaseModel):
+    poi_id: int
+    language_codes: List[str] = ["vi", "en"]
+    gender: str = "female"
+    force_regenerate: bool = False
+
+
+class PaywallInfoOut(BaseModel):
+    device_id: str
+    bank_bin: str
+    account_no: str
+    account_name: str
+    amount_vnd: int
+    transfer_content: str
+    vietqr_image_url: str
+    access: DeviceAccessStatusOut
+

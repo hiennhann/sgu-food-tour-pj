@@ -7,7 +7,18 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.api.deps import get_current_admin
 from app.db.session import get_db
 from app.models.entities import Admin, Poi, PoiTranslation
-from app.schemas.dto import PoiTranslationCreate, PoiTranslationOut, PoiTranslationUpdate
+from app.schemas.dto import (
+    AutoTranslatePoiRequest,
+    PoiTranslationCreate,
+    PoiTranslationOut,
+    PoiTranslationUpdate,
+    TranslateTextPreviewRequest,
+)
+from app.services.translator_service import (
+    normalize_lang_code,
+    translate_poi_fields_async,
+    translate_text_async,
+)
 
 router = APIRouter(prefix="/translations", tags=["translations"])
 
@@ -102,3 +113,62 @@ async def delete_translation(
     await db.delete(trans)
     await db.commit()
     return None
+
+
+@router.post("/preview")
+async def preview_translation(
+    payload: TranslateTextPreviewRequest,
+    _: Admin = Depends(get_current_admin),
+):
+    translated = await translate_text_async(payload.text, payload.target_language)
+    return {
+        "source_text": payload.text,
+        "target_language": normalize_lang_code(payload.target_language),
+        "translated_text": translated,
+    }
+
+
+@router.post("/auto-translate", response_model=List[PoiTranslationOut])
+async def auto_translate_poi(
+    payload: AutoTranslatePoiRequest,
+    db: AsyncSession = Depends(get_db),
+    _: Admin = Depends(get_current_admin),
+):
+    poi = await db.get(Poi, payload.poi_id)
+    if not poi:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Không tìm thấy quán ăn cần dịch.")
+
+    saved_items: List[PoiTranslation] = []
+    for raw_lang in payload.target_languages:
+        lang = normalize_lang_code(raw_lang)
+        if not lang or lang == "vi":
+            continue
+
+        existing = await db.scalar(
+            select(PoiTranslation).where(
+                PoiTranslation.poi_id == poi.id,
+                PoiTranslation.language_code == lang,
+            )
+        )
+        if existing and not payload.overwrite:
+            saved_items.append(existing)
+            continue
+
+        translated_fields = await translate_poi_fields_async(poi, lang)
+        if existing:
+            existing.translated_name = translated_fields["translated_name"]
+            existing.translated_specialty = translated_fields["translated_specialty"]
+            existing.translated_address = translated_fields["translated_address"]
+            existing.translated_description = translated_fields["translated_description"]
+            existing.translated_tts_script = translated_fields["translated_tts_script"]
+            saved_items.append(existing)
+        else:
+            new_item = PoiTranslation(poi_id=poi.id, **translated_fields)
+            db.add(new_item)
+            saved_items.append(new_item)
+
+    await db.commit()
+    for item in saved_items:
+        await db.refresh(item)
+    return saved_items
+
